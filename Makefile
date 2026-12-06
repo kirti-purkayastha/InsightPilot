@@ -6,7 +6,7 @@ SAMPLE_FLAG := $(if $(SAMPLE),--sample,)
 RUN := uv run
 IP := $(RUN) insightpilot
 
-.PHONY: pipeline screenshots help setup ingest transform train index artifacts app test lint typecheck dbt-test brief eval all clean
+.PHONY: powerbi pipeline screenshots help setup ingest transform train index artifacts app test lint typecheck dbt-test brief eval all clean
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -51,6 +51,9 @@ typecheck:  ## mypy (strict) on src/
 
 pipeline:  ## ingest -> dbt -> train -> export -> index -> brief for every domain
 	for d in $(DOMAINS); do $(IP) run-all $$d $(SAMPLE_FLAG) || exit 1; done
+
+powerbi:  ## Write Power Query (M) files for DOMAIN's exported tables to powerbi/
+	$(RUN) python scripts/make_powerbi_queries.py $(DOMAIN)
 
 screenshots:  ## Refresh assets/*.png from a running app (make app in another shell)
 	$(RUN) python scripts/screenshots.py

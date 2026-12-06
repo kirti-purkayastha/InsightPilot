@@ -1,0 +1,153 @@
+// InsightPilot: BC surgical access. DAX measures for Power BI Desktop.
+// Create a blank "Measures" table (Home > Enter data, OK), then add each measure below
+// (Modeling > New measure). Table and column names match the generated queries.
+//
+// Two rules from the data shape the measures:
+//  * The source files carry a provincial row, "British Columbia", next to the health
+//    authorities. Additive measures sum the authorities and drop that row, unless it is the
+//    only one selected, so nothing is double counted.
+//  * Waitlists are period-end snapshots and waits are published percentiles. Neither may
+//    be summed or averaged: they are read from the published row for one authority and one
+//    period, and are blank otherwise.
+
+// ---------------------------------------------------------------- volumes (additive)
+
+Completed cases =
+VAR OnlyProvince = SELECTEDVALUE ( DimHealthAuthority[level] ) = "Province"
+RETURN
+    IF (
+        OnlyProvince,
+        SUM ( agg_ha_quarterly[cases_completed] ),
+        CALCULATE (
+            SUM ( agg_ha_quarterly[cases_completed] ),
+            KEEPFILTERS ( DimHealthAuthority[level] <> "Province" )
+        )
+    )
+
+Completed cases (prior fiscal year) =
+VAR FY = MAX ( DimFiscalYear[fy_start_year] )
+RETURN
+    CALCULATE ( [Completed cases], REMOVEFILTERS ( DimFiscalYear ), DimFiscalYear[fy_start_year] = FY - 1 )
+
+Completed cases vs prior year % =
+DIVIDE ( [Completed cases] - [Completed cases (prior fiscal year)], [Completed cases (prior fiscal year)] )
+
+// ---------------------------------------------------------------- snapshots and percentiles
+
+Cases waiting (period end) =
+VAR LastQuarter = MAX ( agg_ha_quarterly[quarter_start] )
+VAR OnlyProvince = SELECTEDVALUE ( DimHealthAuthority[level] ) = "Province"
+RETURN
+    IF (
+        OnlyProvince,
+        CALCULATE (
+            SUM ( agg_ha_quarterly[cases_waiting] ),
+            agg_ha_quarterly[quarter_start] = LastQuarter
+        ),
+        CALCULATE (
+            SUM ( agg_ha_quarterly[cases_waiting] ),
+            agg_ha_quarterly[quarter_start] = LastQuarter,
+            KEEPFILTERS ( DimHealthAuthority[level] <> "Province" )
+        )
+    )
+
+Median wait, weeks (quarter) =
+IF (
+    HASONEVALUE ( DimHealthAuthority[health_authority] )
+        && HASONEVALUE ( agg_ha_quarterly[quarter_start] ),
+    MAX ( agg_ha_quarterly[median_wait_weeks] )
+)
+
+90th percentile wait, weeks (quarter) =
+IF (
+    HASONEVALUE ( DimHealthAuthority[health_authority] )
+        && HASONEVALUE ( agg_ha_quarterly[quarter_start] ),
+    MAX ( agg_ha_quarterly[p90_wait_weeks] )
+)
+
+Median wait, weeks (fiscal year) =
+IF (
+    HASONEVALUE ( DimHealthAuthority[health_authority] )
+        && HASONEVALUE ( DimFiscalYear[fiscal_year] ),
+    MAX ( agg_ha_annual[median_wait_weeks] )
+)
+
+90th percentile wait, weeks (fiscal year) =
+IF (
+    HASONEVALUE ( DimHealthAuthority[health_authority] )
+        && HASONEVALUE ( DimFiscalYear[fiscal_year] ),
+    MAX ( agg_ha_annual[p90_wait_weeks] )
+)
+
+// ---------------------------------------------------------------- population rates
+// Rates, intervals and tests come from the pipeline (stat_rates, stat_rate_tests): exact
+// Poisson intervals and Holm-adjusted p-values are not re-derived in DAX. Slice by
+// stat_rates[target_id] and stat_rates[subset] (e.g. "All Procedures").
+
+Rate per 100k =
+IF (
+    HASONEVALUE ( stat_rates[group_name] ) && HASONEVALUE ( stat_rates[period] )
+        && HASONEVALUE ( stat_rates[subset] ),
+    MAX ( stat_rates[rate] )
+)
+
+Rate per 100k, lower 95% =
+IF ( NOT ISBLANK ( [Rate per 100k] ), MAX ( stat_rates[rate_lo] ) )
+
+Rate per 100k, upper 95% =
+IF ( NOT ISBLANK ( [Rate per 100k] ), MAX ( stat_rates[rate_hi] ) )
+
+Rate ratio vs rest of BC =
+IF (
+    HASONEVALUE ( stat_rate_tests[group_name] ) && HASONEVALUE ( stat_rate_tests[period] )
+        && HASONEVALUE ( stat_rate_tests[subset] ),
+    CALCULATE ( MAX ( stat_rate_tests[rate_ratio] ), stat_rate_tests[comparison] = "vs_rest" )
+)
+
+Significant differences (Holm-adjusted) =
+CALCULATE (
+    COUNTROWS ( stat_rate_tests ),
+    stat_rate_tests[significant] = TRUE ()
+)
+
+// ---------------------------------------------------------------- control charts (XmR)
+// Put stat_spc[ds] on the axis and filter stat_spc[target_id] and stat_spc[series_id] to one
+// chart and one series. Plot value, centre and limits as lines and the signal measure as
+// markers only.
+
+SPC value = MAX ( stat_spc[y] )
+
+SPC centre line = MAX ( stat_spc[centre] )
+
+SPC upper control limit = MAX ( stat_spc[ucl] )
+
+SPC lower control limit = MAX ( stat_spc[lcl] )
+
+SPC signal =
+IF (
+    CALCULATE ( COUNTROWS ( stat_spc ), stat_spc[signal] = TRUE () ) > 0,
+    MAX ( stat_spc[y] )
+)
+
+SPC signals in view =
+CALCULATE ( COUNTROWS ( stat_spc ), stat_spc[signal] = TRUE () )
+
+// ---------------------------------------------------------------- data quality and forecasts
+
+Detail coverage % =
+DIVIDE (
+    SUM ( dq_quarterly_reconciliation[detail_completed] ),
+    SUM ( dq_quarterly_reconciliation[official_completed] )
+)
+
+Suppressed cells =
+SUM ( dq_quarterly_reconciliation[suppressed_completed_cells] )
+
+Forecast =
+SUM ( ml_forecasts[yhat] )
+
+Forecast, lower 80% =
+SUM ( ml_forecasts[lo80] )
+
+Forecast, upper 80% =
+SUM ( ml_forecasts[hi80] )

@@ -1,0 +1,32 @@
+{
+  "name": "InsightPilot",
+  "dataColors": ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
+  "foreground": "#191919",
+  "foregroundNeutralSecondary": "#666666",
+  "foregroundNeutralTertiary": "#9c9c9c",
+  "background": "#ffffff",
+  "backgroundLight": "#f5f7fa",
+  "backgroundNeutral": "#e6e6e6",
+  "tableAccent": "#257de0",
+  "good": "#008a17",
+  "neutral": "#f2a600",
+  "bad": "#dc3c3d",
+  "maximum": "#257de0",
+  "center": "#e6e6e6",
+  "minimum": "#f47230",
+  "textClasses": {
+    "title": {"fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#191919"},
+    "header": {"fontFace": "Segoe UI Semibold", "fontSize": 11, "color": "#191919"},
+    "label": {"fontFace": "Segoe UI", "fontSize": 9, "color": "#666666"},
+    "callout": {"fontFace": "Segoe UI Semibold", "fontSize": 24, "color": "#191919"}
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "valueAxis": [{"gridlineColor": {"solid": {"color": "#e6e6e6"}}, "gridlineThickness": 1}],
+        "categoryAxis": [{"gridlineShow": false}],
+        "lineStyles": [{"strokeWidth": 2}]
+      }
+    }
+  }
+}
