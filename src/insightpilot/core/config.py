@@ -87,7 +87,7 @@ class ForecastTarget(_Model):
     n_windows: int = 6
     step_size: int = 1
     unit: str = ""
-    models: list[Literal["AutoETS", "AutoARIMA", "AutoTheta"]] = ["AutoETS", "AutoARIMA"]
+    models: list[Literal["AutoETS", "AutoARIMA", "AutoTheta", "Naive"]] = ["AutoETS", "AutoARIMA"]
 
 
 class AnomalyTarget(_Model):
@@ -146,6 +146,7 @@ class DomainConfig(_Model):
     sources: list[SourceSpec]
     ingest: dict[str, Any] = Field(default_factory=dict)
     dbt_selector: str
+    export_tables: list[str] | None = None
     kpis: list[KpiSpec]
     charts: list[ChartSpec] = Field(default_factory=list)
     explore: ExploreSpec | None = None

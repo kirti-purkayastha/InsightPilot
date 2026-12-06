@@ -39,3 +39,17 @@ def built_root(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
             os.environ.pop("INSIGHTPILOT_HOME", None)
         else:
             os.environ["INSIGHTPILOT_HOME"] = old
+
+
+@pytest.fixture(scope="session")
+def trained_root(built_root: Path) -> Path:
+    """``built_root`` plus forecasts, anomalies and exported app tables for every domain."""
+    from insightpilot.core.registry import get_domain, list_domains
+    from insightpilot.pipeline.export import run_export
+    from insightpilot.pipeline.train import run_train
+
+    for name in list_domains(built_root):
+        domain = get_domain(name, built_root)
+        run_train(domain)
+        run_export(domain)
+    return built_root

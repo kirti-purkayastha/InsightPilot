@@ -23,3 +23,35 @@ moves back 100 years. Covered by a unit test on real sample rows.
 ### D4. Counts are reports, not incidence
 Report volume follows reporting practice (MAH obligations, electronic E2B submission). The
 forecasts model *reporting volume*. Every surface carries a no-causality disclaimer.
+
+### D5. Publish app tables as Parquet; materialise a read-only DuckDB at startup
+A DuckDB file of the drug marts was 11 MB; the same tables as zstd Parquet are ~1.5 MB. The
+pipeline publishes `artifacts/<domain>/tables/*.parquet` plus a manifest. The app rebuilds
+`data/<domain>/app.duckdb` when the manifest fingerprint changes (<1 s) and opens it with
+`read_only=True`, `enable_external_access=false` and `lock_configuration=true`.
+*Trade-off:* one extra start-up step; much smaller git history for scheduled refreshes.
+
+### D6. Canonical active ingredients by identical product sets
+The extract lists every synonym and code name per product ("infliximab", "infliximab, ca2 igg",
+"chimeric a2 … antibody", …), so raw names multiplied counts up to 7×. Ingredient IDs that
+appear on exactly the same set of products are merged and labelled with the oldest ID's name
+(usually the INN). This reduced 22,387 IDs to 6,904 ingredients. Combination partners are not
+merged: they also appear on single-ingredient products.
+*Trade-off:* a synonym that appears on even one extra product stays separate; there is no
+external vocabulary such as RxNorm, by design ($0, offline).
+
+### D7. Anomaly noise scale that survives robust STL overfitting
+Robust STL fits most points almost exactly, so the residual MAD underestimates noise. On a
+synthetic series it flagged 9 of 60 points. The scale is the max of the residual MAD, the MAD of
+seasonal differences ÷ √2, and 1% of the series level. Leading zeros are dropped and a
+two-season burn-in applies. On real data the drug pack went from 334 flags to 71, and the
+remaining ones match visible surges and reporting gaps.
+
+### D8. Ties go to the simpler model; Naive added for macro
+USD/CAD: AutoETS, AutoARIMA and Naive have identical backtest MAE. Picking "AutoARIMA" would
+dress up a random walk as a model. Ties (6 significant digits) go to the simplest model.
+
+### D9. Report-level fact stays in the warehouse
+`fct_adverse_reports` (824k rows) is replaced in the app by `agg_report_profile_monthly`, a
+112k-row cube with the same attributes. Every dashboard breakdown and assistant question that
+counts reports still works; per-report lookups are deliberately unavailable in the app.

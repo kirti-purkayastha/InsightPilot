@@ -56,9 +56,19 @@ class DomainPaths:
         return self.root / "artifacts" / self.domain
 
     @property
+    def app_tables_dir(self) -> Path:
+        """Published app tables (Parquet, zstd): marts + ML outputs + metadata."""
+        return self.artifacts_dir / "tables"
+
+    @property
+    def app_manifest(self) -> Path:
+        """Manifest describing the published app tables."""
+        return self.artifacts_dir / "manifest.json"
+
+    @property
     def app_db(self) -> Path:
-        """Compact read-only database for the app (marts + ML outputs)."""
-        return self.artifacts_dir / "app.duckdb"
+        """Local read-only DuckDB file materialised from the published Parquet tables."""
+        return self.data_dir / "app.duckdb"
 
     @property
     def rag_dir(self) -> Path:

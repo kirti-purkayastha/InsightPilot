@@ -62,6 +62,36 @@ models:
       - name: n_suspect_ingredients
         description: Number of distinct suspect or interacting active ingredients on the report.
 
+  - name: agg_report_profile_monthly
+    description: >
+      Monthly report counts broken down by every report attribute (report type, source,
+      reporter, gender, age group, outcome). Sum n_reports over the attributes you do not need.
+    columns:
+      - name: month
+        description: First day of the month.
+        data_tests: [not_null]
+      - name: report_type
+        description: "How the case was reported: Spontaneous, Study, Published, Other, Unknown, ..."
+      - name: report_source
+        description: "Who submitted: MAH (manufacturer / market authorization holder), Community, Hospital, Clinical Study, Other, Not recorded."
+      - name: reporter_type
+        description: "Reporter profession: Physician, Pharmacist, Other health professional, Consumer/other non health professional, Lawyer, Nurse, Dentist, Not recorded."
+      - name: gender
+        description: Patient gender (Male, Female, Unknown).
+      - name: age_group
+        description: "Patient age band: 0-17, 18-44, 45-64, 65+, Unknown."
+      - name: outcome
+        description: Reported outcome (Fatal, Recovered/resolved, Not recovered/not resolved, Unknown, ...).
+      - name: n_reports
+        description: Reports with this combination of attributes in the month.
+        data_tests: [not_null]
+      - name: n_serious
+        description: Of those, reports classed as serious.
+      - name: n_fatal
+        description: Of those, reports with a fatal outcome or death flag.
+      - name: n_hospitalization
+        description: Of those, reports requiring hospitalization.
+
   - name: agg_reports_monthly
     description: Monthly totals of adverse reaction reports.
     columns:
@@ -118,7 +148,7 @@ models:
         description: Of those, reports with a fatal outcome.
 
   - name: agg_ingredient_reactions_yearly
-    description: Suspect active ingredient x MedDRA preferred term pairs per calendar year (only pairs with 3+ reports in that year).
+    description: Suspect active ingredient x MedDRA preferred term pairs per calendar year since 2015 (only pairs with 10+ reports in that year).
     columns:
       - name: report_year
         description: Calendar year the reports were received.
@@ -156,6 +186,8 @@ models:
         description: Drug Identification Number.
       - name: atc_code
         description: WHO ATC code when available.
+      - name: dosage_form
+        description: Dosage form of the affected product.
       - name: reason
         description: Reason given for the shortage/discontinuation.
       - name: start_date
@@ -168,6 +200,8 @@ models:
         description: True when status indicates an active or anticipated shortage.
       - name: duration_days
         description: Days from start to actual end (null while unresolved).
+      - name: updated_at
+        description: When the report was last updated on the shortage site.
       - name: is_tier_3
         description: True for Tier 3 shortages (greatest potential impact on the health system).
 

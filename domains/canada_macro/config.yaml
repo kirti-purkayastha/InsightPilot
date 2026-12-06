@@ -164,14 +164,17 @@ forecasting:
   - id: cpi_yoy
     label: Total CPI inflation, % y/y
     unit: "%"
+    models: [AutoETS, AutoARIMA, Naive]
     sql: select month as ds, cpi_yoy as y from fct_macro_monthly where cpi_yoy is not null and month >= date '2010-01-01' order by 1
   - id: cpi_trim
     label: CPI-trim, % y/y
     unit: "%"
+    models: [AutoETS, AutoARIMA, Naive]
     sql: select month as ds, cpi_trim as y from fct_macro_monthly where cpi_trim is not null and month >= date '2010-01-01' order by 1
   - id: usdcad_monthly
     label: USD/CAD monthly average
     unit: CAD per USD
+    models: [AutoETS, AutoARIMA, Naive]
     sql: |
       select month as ds, usdcad_avg as y from fct_macro_monthly
       where usdcad_avg is not null and n_fx_days >= 15 and month >= date '2010-01-01' order by 1

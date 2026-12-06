@@ -35,6 +35,16 @@ ingest:
   hps_page_size: 1000
 
 dbt_selector: path:models/drug_shortages
+# The report-level fact stays in the warehouse; the app gets the aggregate marts only.
+export_tables:
+  - dim_cv_extract
+  - agg_reports_monthly
+  - agg_report_profile_monthly
+  - agg_soc_monthly
+  - agg_ingredient_monthly
+  - agg_ingredient_reactions_yearly
+  - fct_shortage_reports
+  - agg_shortages_monthly
 
 kpis:
   - id: reports_last_month
@@ -90,19 +100,19 @@ kpis:
     format: pct
     help: Share of reports whose source is the market authorization holder (MAH).
     sql: |
-      with last as (select max(received_month) as m from fct_adverse_reports)
-      select 100.0 * count(*) filter (where report_source = 'MAH') / count(*) as value
-      from fct_adverse_reports, last where received_month > m - interval 12 month
+      with last as (select max(month) as m from agg_report_profile_monthly)
+      select 100.0 * sum(n_reports) filter (where report_source = 'MAH') / sum(n_reports) as value
+      from agg_report_profile_monthly, last where month > m - interval 12 month
   - id: hcp_share_12m
     label: Reports from health professionals (12 mo)
     format: pct
     help: Physicians, pharmacists, nurses, dentists and other health professionals.
     sql: |
-      with last as (select max(received_month) as m from fct_adverse_reports)
-      select 100.0 * count(*) filter (where reporter_type in
+      with last as (select max(month) as m from agg_report_profile_monthly)
+      select 100.0 * sum(n_reports) filter (where reporter_type in
                ('Physician', 'Pharmacist', 'Other health professional', 'Nurse', 'Dentist'))
-             / count(*) as value
-      from fct_adverse_reports, last where received_month > m - interval 12 month
+             / sum(n_reports) as value
+      from agg_report_profile_monthly, last where month > m - interval 12 month
   - id: active_shortages
     label: Active / anticipated shortages
     format: int
@@ -156,8 +166,8 @@ charts:
     y: reports
     color: report_source
     sql: |
-      select cast(year(received_month) as varchar) as year, report_source, count(*) as reports
-      from fct_adverse_reports group by all order by 1
+      select cast(year(month) as varchar) as year, report_source, sum(n_reports) as reports
+      from agg_report_profile_monthly group by all order by 1
   - id: shortages_monthly
     title: New shortage and discontinuation reports per month
     kind: bar
@@ -168,11 +178,11 @@ charts:
     sql: select month, report_type, n_new_reports from agg_shortages_monthly order by month
 
 explore:
-  table: fct_adverse_reports
-  date_column: received_month
-  measures: [reports, serious, fatal]
+  table: agg_report_profile_monthly
+  date_column: month
+  measures: [n_reports, n_serious, n_fatal, n_hospitalization]
   dimensions: [report_source, reporter_type, report_type, gender, age_group, outcome]
-  default_measure: reports
+  default_measure: n_reports
   default_dimension: report_source
   top_n: 8
 
@@ -227,8 +237,8 @@ anomalies:
 
 nl2sql:
   tables:
-    - fct_adverse_reports
     - agg_reports_monthly
+    - agg_report_profile_monthly
     - agg_soc_monthly
     - agg_ingredient_monthly
     - agg_ingredient_reactions_yearly
@@ -243,8 +253,8 @@ nl2sql:
     - Dates: months are stored as the first day of the month (DATE). The data ends at
       dim_cv_extract.extract_date, so "latest"/"last month" means relative to max(month), not today.
     - Active ingredients are lower case; match with lower() and ILIKE for partial names.
-    - Prefer the agg_* tables for counts over time; use fct_adverse_reports for breakdowns by
-      reporter, source, gender, age group or outcome.
+    - Use agg_reports_monthly for totals over time and agg_report_profile_monthly (sum n_reports)
+      for breakdowns by report type, source, reporter, gender, age group or outcome.
     - "Serious" = is_serious; "deaths"/"fatal" = is_fatal or n_fatal.
     - fct_shortage_reports may be empty; say so if a shortage question returns no rows.
   examples:

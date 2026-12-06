@@ -12,8 +12,15 @@ models:
               arguments:
                 to: ref('stg_cv__reports')
                 field: report_id
+  - name: int_cv__ingredient_canonical
+    description: Maps every active ingredient id to a canonical name; synonyms share a product set.
+    columns:
+      - name: active_ingredient_id
+        data_tests: [not_null, unique]
+      - name: canonical_ingredient
+        data_tests: [not_null]
   - name: int_cv__report_suspect_ingredients
-    description: Distinct (report, active ingredient) pairs for suspect or interacting products.
+    description: Distinct (report, canonical active ingredient) pairs for suspect or interacting products.
     data_tests:
       - unique_combination_of_columns:
           arguments:

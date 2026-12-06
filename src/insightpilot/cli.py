@@ -48,5 +48,39 @@ def transform(domain: str, docs: bool = True) -> None:
     typer.echo(f"dbt build ok: {res.passed} nodes passed, {res.failed} failed")
 
 
+@app.command()
+def train(domain: str) -> None:
+    """Backtest and forecast every target, and run anomaly detection, for DOMAIN."""
+    from insightpilot.pipeline.train import run_train
+
+    summary = run_train(get_domain(domain))
+    for res in summary.forecasts:
+        mae = dict(zip(res.metrics["model"], res.metrics["mae"].astype(float), strict=True))
+        typer.echo(
+            f"  {res.target_id:<28} selected={res.selected_model:<13} "
+            f"MAE={mae[res.selected_model]:.4g} baseline MAE={mae['SeasonalNaive']:.4g}"
+        )
+    recent = int(summary.anomalies["is_recent"].sum()) if len(summary.anomalies) else 0
+    typer.echo(f"  anomalies flagged: {len(summary.anomalies)} ({recent} recent)")
+
+
+@app.command()
+def export(domain: str) -> None:
+    """Write the compact read-only app database for DOMAIN."""
+    from insightpilot.pipeline.export import run_export
+
+    path = run_export(get_domain(domain))
+    typer.echo(f"  wrote {path.parent / 'tables'} and {path.name}")
+
+
+@app.command("run-all")
+def run_all(domain: str, sample: bool = SAMPLE) -> None:
+    """ingest -> transform -> train -> export -> index -> brief for DOMAIN."""
+    ingest(domain, sample=sample)
+    transform(domain, docs=True)
+    train(domain)
+    export(domain)
+
+
 if __name__ == "__main__":
     app()
