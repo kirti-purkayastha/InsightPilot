@@ -1,6 +1,6 @@
 {
   "domain": "drug_shortages",
-  "built_at": "2026-12-06 10:09:27.267648",
+  "built_at": "2026-12-06 10:52:51.397264",
   "data_as_of": "2024-11-30 00:00:00",
   "mode": "live",
   "tables": [
@@ -8,37 +8,43 @@
       "table": "_meta",
       "rows": 1,
       "bytes": 929,
-      "sha256": "f0eb2fb42a96d8c3"
+      "sha256": "e97a8b0388dc6830"
     },
     {
       "table": "_schema_docs",
-      "rows": 101,
-      "bytes": 5380,
-      "sha256": "3fdd80a63466e48e"
+      "rows": 153,
+      "bytes": 7192,
+      "sha256": "0b79456b78793755"
     },
     {
       "table": "agg_ingredient_monthly",
       "rows": 143740,
-      "bytes": 662185,
-      "sha256": "f86e6bcf5c8ca9d0"
+      "bytes": 667093,
+      "sha256": "56bc477cb724b11b"
     },
     {
       "table": "agg_ingredient_reactions_yearly",
       "rows": 60877,
-      "bytes": 295680,
-      "sha256": "d6ba0be2318e79a1"
+      "bytes": 295279,
+      "sha256": "689436f0fa0278f7"
     },
     {
       "table": "agg_report_profile_monthly",
       "rows": 111743,
-      "bytes": 464477,
-      "sha256": "791bbd0adf203242"
+      "bytes": 464141,
+      "sha256": "71402e1ed6256dde"
     },
     {
       "table": "agg_reports_monthly",
       "rows": 179,
-      "bytes": 3637,
-      "sha256": "bfbe6a353f0de6a1"
+      "bytes": 3638,
+      "sha256": "d293ba93788affc0"
+    },
+    {
+      "table": "agg_reports_yearly_demographics",
+      "rows": 210,
+      "bytes": 2397,
+      "sha256": "db88aa5984fb2b83"
     },
     {
       "table": "agg_shortages_monthly",
@@ -49,14 +55,20 @@
     {
       "table": "agg_soc_monthly",
       "rows": 4833,
-      "bytes": 28159,
-      "sha256": "df246dc84aa5e1a5"
+      "bytes": 28196,
+      "sha256": "3613fb2e834f8e81"
     },
     {
       "table": "dim_cv_extract",
       "rows": 1,
       "bytes": 1297,
       "sha256": "2f1d097f29161ed6"
+    },
+    {
+      "table": "fct_population_canada",
+      "rows": 450,
+      "bytes": 3069,
+      "sha256": "51d3720530b3e096"
     },
     {
       "table": "fct_shortage_reports",
@@ -86,13 +98,31 @@
       "table": "ml_forecast_runs",
       "rows": 3,
       "bytes": 2086,
-      "sha256": "e520bec4da9acda8"
+      "sha256": "0f025e33d17b5ca9"
     },
     {
       "table": "ml_forecasts",
       "rows": 18,
       "bytes": 2219,
       "sha256": "062ef4132ff01ce8"
+    },
+    {
+      "table": "stat_rate_tests",
+      "rows": 456,
+      "bytes": 39255,
+      "sha256": "27bdea56001e153c"
+    },
+    {
+      "table": "stat_rates",
+      "rows": 280,
+      "bytes": 10330,
+      "sha256": "3515ad8b8dbc7efb"
+    },
+    {
+      "table": "stat_spc",
+      "rows": 358,
+      "bytes": 7373,
+      "sha256": "c4c0b9cb7c1205f3"
     }
   ]
 }

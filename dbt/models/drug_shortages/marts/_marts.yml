@@ -216,3 +216,42 @@ models:
         description: Reports starting in the month.
       - name: n_tier_3
         description: Of those, Tier 3 reports.
+
+  - name: fct_population_canada
+    description: >
+      Statistics Canada population of Canada on July 1 by gender and age group (table
+      17-10-0005-01). Statistics Canada reports gender (Men+ / Women+), labelled Male / Female
+      here as the closest match to Canada Vigilance's sex field.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [year, gender, age_group]
+    columns:
+      - name: year
+        description: Calendar year (population on July 1).
+      - name: gender
+        description: Total, Male (Men+) or Female (Women+).
+      - name: age_group
+        description: "All ages, 0-17, 18-44, 45-64 or 65+ (same bands as the reports)."
+      - name: population
+        description: Population count.
+
+  - name: agg_reports_yearly_demographics
+    description: >
+      Adverse reaction reports per complete calendar year by patient gender and age group, for
+      per-capita rates. Reports with unknown gender or age are kept as 'Unknown'.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [year, gender, age_group]
+    columns:
+      - name: year
+        description: Calendar year the report was received (complete years only).
+      - name: gender
+        description: Female, Male or Unknown (as reported).
+      - name: age_group
+        description: "0-17, 18-44, 45-64, 65+ or Unknown."
+      - name: n_reports
+        description: Reports received.
+      - name: n_serious
+        description: Of those, reports classed as serious.

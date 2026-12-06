@@ -21,6 +21,10 @@ sources:
         description: Linked and duplicate report references (report_links.txt).
       - name: cv_extract_meta
         description: One row naming the extract snapshot and its date.
+      - name: statcan_population
+        description: >
+          Statistics Canada table 17-10-0005-01, Canada, July 1 population by gender and age band
+          (bands that map to the same report age group appear as separate rows).
       - name: hps_reports
         description: >
           Health Product Shortages Canada reports mapped to a canonical schema. Empty when no

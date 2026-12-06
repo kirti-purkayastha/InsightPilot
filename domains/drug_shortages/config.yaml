@@ -12,7 +12,9 @@ disclaimer: >
   clinical decision-making.
 attribution: >
   Contains information from Health Canada's Canada Vigilance Adverse Reaction Online Database,
-  licensed under the Open Government Licence – Canada.
+  licensed under the Open Government Licence – Canada. Population: Statistics Canada, table
+  17-10-0005-01, reproduced and distributed on an "as is" basis with the permission of
+  Statistics Canada (Statistics Canada Open Licence).
 data_as_of_sql: select max(extract_date) as as_of from dim_cv_extract
 
 sources:
@@ -21,6 +23,11 @@ sources:
     url: https://open.canada.ca/data/en/dataset/9cbaef00-b52c-4a70-9fed-d9aa8263ab74
     licence: Open Government Licence – Canada
     refresh: Quarterly upstream (with a multi-month lag); checked daily via conditional download
+  - id: statcan_population
+    name: Statistics Canada, Population estimates on July 1, by age and gender (17-10-0005-01)
+    url: https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1710000501
+    licence: Statistics Canada Open Licence
+    refresh: Yearly (September)
   - id: health_product_shortages
     name: Health Product Shortages Canada
     url: https://healthproductshortages.ca
@@ -31,6 +38,14 @@ sources:
 
 ingest:
   cv_extract_url: https://open.canada.ca/data/dataset/9cbaef00-b52c-4a70-9fed-d9aa8263ab74/resource/2e736909-ef1f-4d60-bfb6-f15b3be3b1fa/download/extract_extrait.zip
+  population:
+    wds_url: https://www150.statcan.gc.ca/t1/wds/rest/getDataFromCubePidCoordAndLatestNPeriods
+    product_id: 17100005
+    geography: 1  # Canada
+    latest_n: 30
+    # member id -> label used in the marts (StatCan publishes gender: Men+ / Women+)
+    genders: {1: Total, 2: Male, 3: Female}
+    age_groups: {1: All ages, 94: 0-17, 99: 18-44, 102: 18-44, 103: 45-64, 104: 65+}
   hps_api_base: https://healthproductshortages.ca/api/v1
   hps_page_size: 1000
 
@@ -45,6 +60,8 @@ export_tables:
   - agg_ingredient_reactions_yearly
   - fct_shortage_reports
   - agg_shortages_monthly
+  - agg_reports_yearly_demographics
+  - fct_population_canada
 
 kpis:
   - id: reports_last_month
@@ -235,6 +252,83 @@ anomalies:
     unit: reports
     sql: select 'all reports' as series_id, month as ds, n_reports as y from agg_reports_monthly order by 2
 
+spc:
+  - id: monthly_reports
+    label: Reports received per month
+    unit: reports
+    baseline_start: "2022-01-01"
+    baseline_points: 24
+    help: >
+      Baseline is 2022-2023. Report volumes follow reporting practice (e.g. manufacturer
+      submissions) as much as safety, so a signal is a prompt to look, not evidence of harm.
+    sql: |
+      select 'All reports' as series_id, month as ds, n_reports as y from agg_reports_monthly
+      where month + interval 1 month - interval 1 day <= (select max(extract_date) from dim_cv_extract)
+      order by 2
+  - id: serious_share
+    label: Share of reports classed as serious (%)
+    unit: "% serious"
+    baseline_start: "2022-01-01"
+    baseline_points: 24
+    help: Baseline is 2022-2023.
+    sql: |
+      select 'All reports' as series_id, month as ds, pct_serious as y from agg_reports_monthly
+      where month + interval 1 month - interval 1 day <= (select max(extract_date) from dim_cv_extract)
+      order by 2
+
+rates:
+  - id: reports_per_100k_by_age
+    label: Adverse reaction reports per 100,000 people, by age group
+    unit: reports per 100,000
+    reference_group: All known ages
+    rest_label: other age groups
+    period_label: Year
+    group_label: Age group
+    caveat: &cv_rate_caveat >
+      Reports are not patients or incidence: they reflect who reports and why (manufacturers must
+      report; consumers and professionals report voluntarily). Reports with unknown age (about
+      12%) or gender (about 3%) are left out of the group rates, so group rates understate the
+      total. Canada Vigilance records sex; Statistics Canada publishes gender (Men+ / Women+);
+      they are matched as the closest categories.
+    sql: |
+      with r as (
+        select year, age_group, sum(n_reports) as events from agg_reports_yearly_demographics
+        where age_group <> 'Unknown' group by 1, 2),
+      j as (
+        select r.year, r.age_group, r.events, p.population from r
+        join fct_population_canada p on p.year = r.year and p.age_group = r.age_group
+          and p.gender = 'Total')
+      select cast(year as varchar) as period, age_group as group_name, events, population from j
+      union all
+      select cast(year as varchar), 'All known ages', sum(events), sum(population) from j group by year
+      order by 1, 2
+  - id: reports_per_100k_by_gender
+    label: Adverse reaction reports per 100,000 people, by gender
+    unit: reports per 100,000
+    reference_group: Female and Male
+    rest_label: the other gender
+    period_label: Year
+    group_label: Gender
+    caveat: *cv_rate_caveat
+    sql: |
+      with r as (
+        select year, gender, age_group, n_reports from agg_reports_yearly_demographics
+        where gender in ('Female', 'Male')),
+      by_age as (
+        select r.year, r.age_group as subset, r.gender, sum(r.n_reports) as events from r
+        where r.age_group <> 'Unknown' group by all
+        union all
+        select r.year, 'All ages', r.gender, sum(r.n_reports) from r group by all),
+      j as (
+        select b.year, b.subset, b.gender, b.events, p.population from by_age b
+        join fct_population_canada p
+          on p.year = b.year and p.gender = b.gender and p.age_group = b.subset)
+      select cast(year as varchar) as period, subset, gender as group_name, events, population from j
+      union all
+      select cast(year as varchar), subset, 'Female and Male', sum(events), sum(population)
+      from j group by year, subset having count(*) = 2
+      order by 2, 1, 3
+
 nl2sql:
   tables:
     - agg_reports_monthly
@@ -245,6 +339,11 @@ nl2sql:
     - dim_cv_extract
     - fct_shortage_reports
     - agg_shortages_monthly
+    - agg_reports_yearly_demographics
+    - fct_population_canada
+    - stat_rates
+    - stat_rate_tests
+    - stat_spc
     - ml_forecasts
     - ml_anomalies
   row_limit: 500
@@ -299,6 +398,7 @@ brief:
   forecast_targets: [total_reports, serious_reports]
   anomaly_targets: [ingredient_spikes, total_reports]
   max_anomalies: 8
+  spc_targets: [monthly_reports, serious_share]
 
 suggested_questions:
   - Which 10 active ingredients had the most serious reports in the latest 12 months?

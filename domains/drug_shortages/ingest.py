@@ -3,7 +3,9 @@
 Sources
 -------
 1. Canada Vigilance adverse reaction data extract (open.canada.ca ZIP, Open Government Licence).
-2. Health Product Shortages Canada reports: manual CSV drop in ``data/drug_shortages/raw/manual``
+2. Statistics Canada population estimates on July 1 by age and gender (table 17-10-0005-01,
+   Statistics Canada Open Licence), for reports per 100,000 people.
+3. Health Product Shortages Canada reports: manual CSV drop in ``data/drug_shortages/raw/manual``
    or the authenticated API (``HPS_EMAIL``/``HPS_PASSWORD``). Automated access from cloud
    runners is blocked by a Cloudflare challenge, so nothing here tries to get around it.
    With no data, an empty table with the canonical schema is written and the app says so.
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import os
 import re
 import zipfile
@@ -143,6 +146,37 @@ def _scalar_text(value: Any) -> str | None:
     return text or None
 
 
+def coordinate(geography: int, gender: int, age: int) -> str:
+    """Statistics Canada WDS member coordinate (10 dimensions, unused ones 0)."""
+    return f"{geography}.{gender}.{age}.0.0.0.0.0.0.0"
+
+
+def population_table(payload: list[dict[str, Any]], spec: dict[str, Any]) -> pa.Table:
+    """Flatten a WDS ``getDataFromCubePidCoordAndLatestNPeriods`` response.
+
+    Age bands are mapped to the report age groups; bands that share a label (18-24 and 25-44)
+    are kept as separate rows and summed in dbt."""
+    genders = {int(k): v for k, v in spec["genders"].items()}
+    ages = {int(k): v for k, v in spec["age_groups"].items()}
+    rows: dict[str, list[Any]] = {
+        k: [] for k in ("year", "gender", "age_group", "age_member", "population")
+    }
+    for item in payload:
+        if item.get("status") != "SUCCESS":
+            raise ValueError(f"Statistics Canada request failed: {item.get('object')}")
+        obj = item["object"]
+        _, gender, age = (int(x) for x in obj["coordinate"].split(".")[:3])
+        for point in obj["vectorDataPoint"]:
+            if point.get("value") is None:
+                continue
+            rows["year"].append(int(point["refPer"][:4]))
+            rows["gender"].append(genders[gender])
+            rows["age_group"].append(ages[age])
+            rows["age_member"].append(age)
+            rows["population"].append(int(point["value"]))
+    return pa.table(rows)
+
+
 class DrugShortagesIngestor(BaseIngestor):
     """Canada Vigilance extract + (optional) shortage reports."""
 
@@ -151,11 +185,40 @@ class DrugShortagesIngestor(BaseIngestor):
         changed = download_if_changed(self.client(), self.params["cv_extract_url"], zip_path)
         self.report.extra["cv_zip_changed"] = changed
         self._land_cv(zip_path, source=self.params["cv_extract_url"])
+        self._land_population(sample=False)
         self._land_shortages()
 
     def fetch_sample(self) -> None:
         self._land_cv(self.sample_dir / "cv_extract_sample.zip", source="sample (real rows)")
+        self._land_population(sample=True)
         self._land_shortages(allow_api=False)
+
+    # ---- Statistics Canada population -------------------------------------------------
+    def _land_population(self, sample: bool) -> None:
+        spec = self.params["population"]
+        if sample:
+            path = self.sample_dir / "statcan_population.json"
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            source = "sample (recorded real response)"
+        else:
+            body = [
+                {
+                    "productId": spec["product_id"],
+                    "coordinate": coordinate(spec["geography"], g, a),
+                    "latestN": spec["latest_n"],
+                }
+                for g in spec["genders"]
+                for a in spec["age_groups"]
+            ]
+
+            def _post() -> Any:
+                resp = self.client().post(spec["wds_url"], json=body)
+                resp.raise_for_status()
+                return resp.json()
+
+            payload = with_retries(_post)
+            source = spec["wds_url"]
+        self.write_table("statcan_population", population_table(payload, spec), source)
 
     # ---- Canada Vigilance -------------------------------------------------------------
     def _land_cv(self, zip_path: Path, source: str) -> None:
