@@ -45,6 +45,13 @@ class RagAnswer:
         return {int(n) for n in re.findall(r"\[(\d+)\]", self.text)}
 
 
+def _clip(text: str, limit: int = 700) -> str:
+    """Shorten at a word boundary."""
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0] + " …"
+
+
 def _citations(hits: list[Hit]) -> list[Citation]:
     return [
         Citation(i, h.chunk.title, h.chunk.heading, h.chunk.source_url, h.chunk.publisher,
@@ -86,6 +93,6 @@ def answer_question(
     top = citations[0]
     text = (
         "No LLM is configured, so here are the most relevant passages. "
-        f"Best match [1] from {top.title}:\n\n> " + top.excerpt[:700].replace("\n", "\n> ")
+        f"Best match [1] from {top.title}:\n\n> " + _clip(top.excerpt).replace("\n", "\n> ")
     )
     return RagAnswer(question, text, citations, "extractive")
