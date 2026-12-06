@@ -93,3 +93,27 @@ were corrected after checking the documents. The retriever was not tuned to thos
 ### D14. RAG without an LLM is extractive
 With no key, document questions return the top passages with their citations rather than
 an error. Answers from an LLM keep only the sources they actually cite.
+
+### D15. Presentation logic lives in `src/`, Streamlit pages stay thin
+KPI formatting, data queries, drill-down SQL and figures are in `insightpilot.ui` and are
+unit-tested (99–100% coverage). The pages in `app/` only lay things out. A headless AppTest
+renders every page for every domain in CI, in no-key mode.
+
+### D16. The brief's numbers never come from the LLM
+`brief.facts` computes every figure. The default summary is a deterministic template. The
+optional AI summary receives only the fact sheet and is told to copy numbers exactly. If it
+fails or returns no bullets, the template is used. The PDF labels which one it is.
+
+### D17. Published artifacts are committed to git; the generated brief is not
+Committed artifacts (~2 MB of Parquet per domain) make the deploy a plain `git push`, with no
+object storage or secrets. The daily workflow commits only when the content changes. The RAG
+index is rebuilt only when the corpus hash changes, and `brief.pdf` (re-dated daily) is
+ignored, with samples kept in `assets/`. *Trade-off:* history grows with each data change.
+Object storage is the production answer (roadmap).
+
+### D18. The Docker image is app-only
+The image installs runtime dependencies only (no dbt or statsforecast) and pre-fetches the
+embedding model. It runs as a non-root user and gives ownership of only the directories it
+writes. A recursive `chown` had doubled the image (6.1 → 2.2 GB). uv is installed from PyPI
+rather than a registry image so the build works behind restrictive proxies. Rebuilding data in
+Docker uses the separate `pipeline` compose profile.
