@@ -20,6 +20,8 @@ SHOTS = [
     ("ask_docs", "ask", "docs"),
     ("brief", "brief", None),
     ("overview_macro", "", "macro"),
+    ("statistics_spc", "statistics", "bc"),
+    ("statistics_rates", "statistics", "bc_rates"),
 ]
 
 
@@ -44,6 +46,17 @@ def main() -> None:
             if action == "macro":
                 page.get_by_test_id("stSidebar").get_by_test_id("stSelectbox").first.click()
                 page.get_by_role("option", name="Canadian Macro Monitor").click()
+                settle(page)
+            if action in ("bc", "bc_rates"):
+                page.get_by_test_id("stSidebar").get_by_test_id("stSelectbox").first.click()
+                page.get_by_role("option", name="BC Surgical Access").click()
+                settle(page)
+            if action == "bc":
+                page.get_by_test_id("stSelectbox").filter(has_text="Series").click()
+                page.get_by_role("option", name="Interior", exact=True).click()
+                settle(page)
+            if action == "bc_rates":
+                page.get_by_role("tab", name="Rates & significance").click()
                 settle(page)
             if action == "docs":
                 page.get_by_role("tab", name="📚 Documents").click()

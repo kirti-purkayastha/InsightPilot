@@ -5,6 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from common import current_domain, download_csv, friendly_errors, page_header, service
+from insightpilot.core.periods import infer_freq, period_label
 from insightpilot.core.registry import get_domain
 from insightpilot.stats.spc import RULE_TEXT
 
@@ -54,9 +55,11 @@ if cfg.spc:
             use_container_width=True,
         )
         base = points[points["in_baseline"]]
+        freq = infer_freq(points["ds"])
+        first, last = period_label(base["ds"].min(), freq), period_label(base["ds"].max(), freq)
         st.caption(
             f"XmR chart. Limits are the mean ± 3 sigma of the {len(base)} baseline points "
-            f"({base['ds'].min():%b %Y} to {base['ds'].max():%b %Y}); sigma is estimated from "
+            f"({first} to {last}); sigma is estimated from "
             "the average moving range. " + (target.help or "")
         )
         if signals.empty:
@@ -66,11 +69,12 @@ if cfg.spc:
             )
         else:
             st.markdown("**Special-cause signals**")
+            shown = signals.assign(period=[period_label(d, freq) for d in signals["ds"]])
             st.dataframe(
-                signals[["ds", "y", "rules", "explanation"]],
+                shown[["period", "y", "rules", "explanation"]],
                 hide_index=True,
                 use_container_width=True,
-                column_config={"ds": st.column_config.DateColumn("Period", format="MMM YYYY")},
+                column_config={"period": "Period", "y": "Value", "rules": "Rules"},
             )
         with st.expander("How to read a control chart"):
             st.markdown(
