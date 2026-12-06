@@ -147,3 +147,14 @@ def test_shipped_index_matches_docs(name: str) -> None:
     retriever = Retriever(dom.paths.rag_dir, fake_embed)
     assert retriever.meta["documents"] == len(load_documents(dom.paths.docs_dir))
     assert retriever.meta["dim"] == 384
+
+
+def test_index_skips_unchanged_corpus(docs_dir: Path, tmp_path: Path) -> None:
+    rag_dir = tmp_path / "rag"
+    spec = RagSpec(chunk_chars=500, chunk_overlap=50)
+    first = build_index(docs_dir, rag_dir, spec, fake_embed)
+    stamp = (rag_dir / "index_meta.json").stat().st_mtime_ns
+    assert build_index(docs_dir, rag_dir, spec, fake_embed) == first
+    assert (rag_dir / "index_meta.json").stat().st_mtime_ns == stamp
+    build_index(docs_dir, rag_dir, spec, fake_embed, force=True)
+    assert (rag_dir / "index_meta.json").stat().st_mtime_ns != stamp

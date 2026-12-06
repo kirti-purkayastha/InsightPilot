@@ -69,13 +69,23 @@ class Hit:
 
 
 def build_index(
-    docs_dir: Path, rag_dir: Path, spec: RagSpec, embed_fn: EmbedFn = embed
+    docs_dir: Path, rag_dir: Path, spec: RagSpec, embed_fn: EmbedFn = embed, force: bool = False
 ) -> dict[str, object]:
     """Chunk every document in ``docs_dir``, embed and write a fresh index to ``rag_dir``."""
     docs = load_documents(docs_dir)
     chunks = [c for d in docs for c in chunk_document(d, spec.chunk_chars, spec.chunk_overlap)]
     if not chunks:
         raise ValueError(f"No documents to index in {docs_dir}")
+    corpus_hash = hashlib.sha256(
+        json.dumps([[c.chunk_id, c.title, c.heading, c.text] for c in chunks]).encode()
+    ).hexdigest()[:16]
+    model = MODEL_NAME if embed_fn is embed else getattr(embed_fn, "__name__", "custom")
+    meta_path = rag_dir / META_FILE
+    if not force and meta_path.exists():
+        old = json.loads(meta_path.read_text())
+        if old.get("corpus_sha256") == corpus_hash and old.get("model") == model:
+            log.info("rag index up to date", extra={"dir": str(rag_dir)})
+            return dict(old)
     vectors = embed_fn([f"{c.title}\n{c.heading}\n{c.text}" for c in chunks])
     rows = [{**asdict(c), "vector": v.tolist()} for c, v in zip(chunks, vectors, strict=True)]
     if rag_dir.exists():
@@ -88,9 +98,8 @@ def build_index(
         + [("vector", pa.list_(pa.float32(), dim))]
     )
     db.create_table(TABLE, data=rows, schema=schema)
-    corpus_hash = hashlib.sha256("".join(c.text for c in chunks).encode()).hexdigest()[:16]
     meta: dict[str, object] = {
-        "model": MODEL_NAME if embed_fn is embed else getattr(embed_fn, "__name__", "custom"),
+        "model": model,
         "dim": dim,
         "documents": len(docs),
         "chunks": len(chunks),
