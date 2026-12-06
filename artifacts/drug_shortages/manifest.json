@@ -1,0 +1,98 @@
+{
+  "domain": "drug_shortages",
+  "built_at": "2026-12-06 08:58:58.176059",
+  "data_as_of": "2024-11-30 00:00:00",
+  "mode": "live",
+  "tables": [
+    {
+      "table": "_meta",
+      "rows": 1,
+      "bytes": 929,
+      "sha256": "f8206a70968a76e3"
+    },
+    {
+      "table": "_schema_docs",
+      "rows": 101,
+      "bytes": 5380,
+      "sha256": "3fdd80a63466e48e"
+    },
+    {
+      "table": "agg_ingredient_monthly",
+      "rows": 143740,
+      "bytes": 666299,
+      "sha256": "09016eefc8b34fe3"
+    },
+    {
+      "table": "agg_ingredient_reactions_yearly",
+      "rows": 60877,
+      "bytes": 297829,
+      "sha256": "a04d64b1f4c65e3b"
+    },
+    {
+      "table": "agg_report_profile_monthly",
+      "rows": 111743,
+      "bytes": 468861,
+      "sha256": "aaba9ac407da1e01"
+    },
+    {
+      "table": "agg_reports_monthly",
+      "rows": 179,
+      "bytes": 3633,
+      "sha256": "cae15f91dfbb6888"
+    },
+    {
+      "table": "agg_shortages_monthly",
+      "rows": 0,
+      "bytes": 170,
+      "sha256": "d4f7bdf316718048"
+    },
+    {
+      "table": "agg_soc_monthly",
+      "rows": 4833,
+      "bytes": 28342,
+      "sha256": "9ccb466fa5550505"
+    },
+    {
+      "table": "dim_cv_extract",
+      "rows": 1,
+      "bytes": 1297,
+      "sha256": "2f1d097f29161ed6"
+    },
+    {
+      "table": "fct_shortage_reports",
+      "rows": 0,
+      "bytes": 451,
+      "sha256": "85a0ed2703c3c05e"
+    },
+    {
+      "table": "ml_anomalies",
+      "rows": 71,
+      "bytes": 5797,
+      "sha256": "9bf98de5a8455a9d"
+    },
+    {
+      "table": "ml_backtest_metrics",
+      "rows": 9,
+      "bytes": 2273,
+      "sha256": "5414c4da98293c55"
+    },
+    {
+      "table": "ml_backtest_predictions",
+      "rows": 324,
+      "bytes": 3597,
+      "sha256": "c3e86f034e8420f2"
+    },
+    {
+      "table": "ml_forecast_runs",
+      "rows": 3,
+      "bytes": 2086,
+      "sha256": "df2e1a714933e5f1"
+    },
+    {
+      "table": "ml_forecasts",
+      "rows": 18,
+      "bytes": 2219,
+      "sha256": "062ef4132ff01ce8"
+    }
+  ]
+}
