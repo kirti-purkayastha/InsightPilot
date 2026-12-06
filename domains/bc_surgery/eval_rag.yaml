@@ -1,0 +1,33 @@
+# Retrieval eval: the expected document must appear among the top-k retrieved passages.
+# The corpus is small (three openly licensed documents), so hit@1 is the meaningful score.
+questions:
+  - id: br01
+    question: Does the BC surgical wait times data include unscheduled or emergency surgery?
+    expected_docs: [bc-surgical-wait-times-open-government-dataset-record]
+  - id: br02
+    question: Which files are published in the BC surgical wait times dataset?
+    expected_docs: [bc-surgical-wait-times-open-government-dataset-record]
+  - id: br03
+    question: Who do I contact with questions about the surgical wait times data?
+    expected_docs: [bc-surgical-wait-times-open-government-dataset-record]
+  - id: br04
+    question: Which region types are the BC population estimates available for?
+    expected_docs: [bc-sub-provincial-population-estimates-and-projections-open-government-dataset-r]
+  - id: br05
+    question: Who publishes the sub-provincial population estimates and projections?
+    expected_docs: [bc-sub-provincial-population-estimates-and-projections-open-government-dataset-r]
+  - id: br06
+    question: What are the five program criteria a provincial health insurance plan must meet?
+    expected_docs: [canada-health-act-r-s-c-1985-c-c-6]
+  - id: br07
+    question: What does accessibility mean for insured health services under federal law?
+    expected_docs: [canada-health-act-r-s-c-1985-c-c-6]
+  - id: br08
+    question: What happens to federal cash contributions if a province allows extra-billing?
+    expected_docs: [canada-health-act-r-s-c-1985-c-c-6]
+  - id: br09
+    question: How is portability defined for residents who move between provinces?
+    expected_docs: [canada-health-act-r-s-c-1985-c-c-6]
+  - id: br10
+    question: What licence are the BC surgical wait times published under?
+    expected_docs: [bc-surgical-wait-times-open-government-dataset-record]

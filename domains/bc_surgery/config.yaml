@@ -1,0 +1,403 @@
+name: bc_surgery
+title: BC Surgical Access
+tagline: Scheduled surgery volumes, waitlists and wait times by health authority, with population rates.
+description: >
+  BC Surgical Wait Times (scheduled inpatient and day surgery, by fiscal quarter and year, health
+  authority, hospital and procedure group) linked to BC Stats population estimates for
+  per-resident rates, control charts and significance tests.
+disclaimer: >
+  Analytical illustration using public, aggregate data; not an official Ministry of Health or
+  health authority report. Wait times cover scheduled surgery only (unscheduled cases are
+  excluded). Counts below 5 are suppressed at source.
+attribution: >
+  Contains information licensed under the Open Government Licence – British Columbia: BC
+  Surgical Wait Times (Ministry of Health) and BC Sub-Provincial Population Estimates and
+  Projections (BC Stats).
+data_as_of_sql: |
+  select max(quarter_start + interval 3 month - interval 1 day) as as_of from agg_ha_quarterly
+
+sources:
+  - id: bc_swt
+    name: BC Surgical Wait Times (BC Data Catalogue)
+    url: https://catalogue.data.gov.bc.ca/dataset/bc-surgical-wait-times
+    licence: Open Government Licence – British Columbia
+    refresh: Historical files yearly (September); interim file each quarter
+    notes: >
+      The historical quarterly file currently ends at 2024/25 Q4 while the annual file includes
+      2025/26; the quarterly series therefore has a gap before the 2026/27 interim quarter.
+  - id: bcstats_population
+    name: BC Sub-Provincial Population Estimates and Projections (BC Stats)
+    url: https://catalogue.data.gov.bc.ca/dataset/bc-sub-provincial-population-estimates-and-projections
+    licence: Open Government Licence – British Columbia
+    refresh: Yearly
+
+ingest:
+  ckan_api: https://catalogue.data.gov.bc.ca/api/3/action/package_show
+  swt_package: bc-surgical-wait-times
+  population_package: bc-sub-provincial-population-estimates-and-projections
+  population_resource: "^Health Authorities$"
+
+dbt_selector: path:models/bc_surgery
+
+kpis:
+  - id: waiting_latest
+    label: Cases waiting (BC)
+    format: int
+    delta_format: pct
+    delta_label: since the last fiscal year end
+    higher_is_better: false
+    help: Scheduled surgery cases waiting on the last day of the latest quarter.
+    sql: |
+      with cur as (
+        select * from agg_ha_quarterly where health_authority = 'British Columbia'
+        order by quarter_start desc limit 1),
+      ye as (
+        select cases_waiting_year_end as v from agg_ha_annual
+        where health_authority = 'British Columbia'
+          and make_date(fy_start_year + 1, 3, 31) < (select quarter_start from cur)
+        order by fy_start_year desc limit 1)
+      select cur.cases_waiting as value,
+             100.0 * (cur.cases_waiting / (select v from ye) - 1) as delta,
+             cur.period_label || case when cur.is_interim then ' (interim)' else '' end as as_of
+      from cur
+  - id: completed_fy
+    label: Surgeries completed (BC)
+    format: int
+    delta_format: pct
+    delta_label: vs previous fiscal year
+    higher_is_better: true
+    sql: |
+      with a as (select * from agg_ha_annual where health_authority = 'British Columbia')
+      select cur.cases_completed as value,
+             100.0 * (cur.cases_completed / prev.cases_completed - 1) as delta,
+             'FY ' || cur.fiscal_year as as_of
+      from a cur left join a prev on prev.fy_start_year = cur.fy_start_year - 1
+      where cur.fy_start_year = (select max(fy_start_year) from a)
+  - id: median_wait_fy
+    label: Median wait, weeks (BC)
+    format: float
+    delta_format: float
+    delta_label: weeks vs previous fiscal year
+    higher_is_better: false
+    help: Half of the cases completed in the year waited less than this.
+    sql: |
+      with a as (select * from agg_ha_annual where health_authority = 'British Columbia')
+      select cur.median_wait_weeks as value, cur.median_wait_weeks - prev.median_wait_weeks as delta,
+             'FY ' || cur.fiscal_year as as_of
+      from a cur left join a prev on prev.fy_start_year = cur.fy_start_year - 1
+      where cur.fy_start_year = (select max(fy_start_year) from a)
+  - id: p90_wait_fy
+    label: 90th percentile wait, weeks (BC)
+    format: float
+    delta_format: float
+    delta_label: weeks vs previous fiscal year
+    higher_is_better: false
+    help: 90% of the cases completed in the year waited less than this.
+    sql: |
+      with a as (select * from agg_ha_annual where health_authority = 'British Columbia')
+      select cur.p90_wait_weeks as value, cur.p90_wait_weeks - prev.p90_wait_weeks as delta,
+             'FY ' || cur.fiscal_year as as_of
+      from a cur left join a prev on prev.fy_start_year = cur.fy_start_year - 1
+      where cur.fy_start_year = (select max(fy_start_year) from a)
+  - id: completed_per_100k
+    label: Surgeries per 100,000 residents (BC)
+    format: float
+    delta_format: pct
+    delta_label: vs previous fiscal year
+    sql: |
+      with a as (select * from agg_ha_annual where health_authority = 'British Columbia')
+      select cur.completed_per_100k as value,
+             100.0 * (cur.completed_per_100k / prev.completed_per_100k - 1) as delta,
+             'FY ' || cur.fiscal_year as as_of
+      from a cur left join a prev on prev.fy_start_year = cur.fy_start_year - 1
+      where cur.fy_start_year = (select max(fy_start_year) from a)
+  - id: forecast_check
+    label: Forecast check, completed surgeries
+    format: pct
+    optional: true
+    help: >
+      Actual minus forecast, as a percentage of the forecast, for the first fiscal year after the
+      quarterly history ends (the model never saw it). Uses the annual file's total.
+    sql: |
+      with f as (
+        select case when month(ds) >= 4 then year(ds) else year(ds) - 1 end as fy, yhat
+        from ml_forecasts where target_id = 'bc_completed'),
+      t as (select fy, sum(yhat) as yhat from f group by fy having count(*) = 4)
+      select 100.0 * (a.cases_completed / t.yhat - 1) as value,
+             'FY ' || a.fiscal_year || ': forecast ' || format('{:,}', cast(round(t.yhat) as bigint))
+               || ', actual ' || format('{:,}', a.cases_completed) as as_of
+      from t join agg_ha_annual a
+        on a.fy_start_year = t.fy and a.health_authority = 'British Columbia'
+      order by t.fy limit 1
+
+charts:
+  - id: completed_by_ha
+    title: Surgeries completed per quarter, by health authority
+    kind: line
+    x: quarter_start
+    y: cases_completed
+    color: health_authority
+    sql: |
+      select quarter_start, health_authority, cases_completed from agg_ha_quarterly
+      where health_authority <> 'British Columbia' and quarter_start >= date '2015-04-01'
+      order by health_authority, quarter_start
+  - id: waiting_bc
+    title: Cases waiting at quarter end, British Columbia
+    kind: line
+    x: quarter_start
+    y: cases_waiting
+    help: The gap before the latest point is real; see the data notes.
+    sql: |
+      select quarter_start, cases_waiting from agg_ha_quarterly
+      where health_authority = 'British Columbia' order by quarter_start
+  - id: median_wait_by_ha
+    title: Median wait (weeks), by health authority and fiscal year
+    kind: line
+    x: fiscal_year_start
+    y: median_wait_weeks
+    color: health_authority
+    sql: |
+      select make_date(fy_start_year, 4, 1) as fiscal_year_start, health_authority, median_wait_weeks
+      from agg_ha_annual where fy_start_year >= 2015
+      order by health_authority, fy_start_year
+  - id: longest_p90
+    title: Longest 90th percentile waits in BC, latest fiscal year (weeks)
+    kind: barh
+    x: p90_wait_weeks
+    y: procedure_group
+    help: Procedure groups with at least 200 completed cases.
+    sql: |
+      select procedure_group, p90_wait_weeks from agg_procedure_annual
+      where health_authority = 'British Columbia' and cases_completed >= 200
+        and fy_start_year = (select max(fy_start_year) from agg_procedure_annual)
+        and procedure_group <> 'All Other Procedures'
+      order by p90_wait_weeks desc limit 10
+  - id: per_100k_by_ha
+    title: Surgeries completed per 100,000 residents, by health authority
+    kind: line
+    x: fiscal_year_start
+    y: completed_per_100k
+    color: health_authority
+    help: Counted where the surgery was performed, not where the patient lives.
+    sql: |
+      select make_date(fy_start_year, 4, 1) as fiscal_year_start, health_authority, completed_per_100k
+      from agg_ha_annual where completed_per_100k is not null and fy_start_year >= 2015
+      order by health_authority, fy_start_year
+  - id: detail_coverage
+    title: Share of official completed cases visible in the hospital-level detail (%)
+    kind: line
+    x: quarter_start
+    y: completed_coverage_pct
+    color: health_authority
+    page: explore
+    help: The rest is hidden by small-number suppression, so detail sums undercount by this much.
+    sql: |
+      select quarter_start, health_authority, completed_coverage_pct from dq_quarterly_reconciliation
+      order by health_authority, quarter_start
+
+explore:
+  table: fct_surgical_wait_quarterly
+  date_column: quarter_start
+  measures: [cases_completed, cases_waiting]
+  dimensions: [health_authority, procedure_group, hospital_name]
+  default_measure: cases_completed
+  default_dimension: health_authority
+  top_n: 8
+  grains: [quarter]
+  note: >
+    Sums of the hospital-by-procedure detail. Cells below 5 are suppressed at source, so these
+    totals are 2–10% below the official health authority totals (see the coverage chart below).
+    Cases waiting is a quarter-end count, so it is never added across quarters.
+
+forecasting:
+  - id: bc_completed
+    label: Surgeries completed per quarter, British Columbia
+    unit: cases
+    freq: QS
+    season_length: 4
+    horizon: 4
+    n_windows: 8
+    models: [AutoETS, AutoARIMA, AutoTheta]
+    sql: |
+      select quarter_start as ds, cases_completed as y from agg_ha_quarterly
+      where health_authority = 'British Columbia' and not is_interim order by 1
+  - id: bc_waiting
+    label: Cases waiting at quarter end, British Columbia
+    unit: cases
+    freq: QS
+    season_length: 4
+    horizon: 4
+    n_windows: 8
+    models: [AutoETS, AutoARIMA, AutoTheta, Naive]
+    sql: |
+      select quarter_start as ds, cases_waiting as y from agg_ha_quarterly
+      where health_authority = 'British Columbia' and not is_interim order by 1
+  - id: bc_median_wait
+    label: Median wait (weeks), British Columbia
+    unit: weeks
+    freq: QS
+    season_length: 4
+    horizon: 4
+    n_windows: 8
+    models: [AutoETS, AutoARIMA, AutoTheta, Naive]
+    sql: |
+      select quarter_start as ds, median_wait_weeks as y from agg_ha_quarterly
+      where health_authority = 'British Columbia' and not is_interim order by 1
+
+anomalies:
+  - id: completed_by_ha
+    label: Quarterly surgeries completed, by health authority
+    method: stl
+    period: 4
+    threshold: 3.5
+    lookback: 8
+    min_points: 24
+    unit: cases
+    sql: |
+      select health_authority as series_id, quarter_start as ds, cases_completed as y
+      from agg_ha_quarterly where not is_interim order by 1, 2
+
+spc:
+  - id: waiting_by_ha
+    label: Cases waiting at quarter end
+    unit: cases waiting
+    baseline_start: "2022-04-01"
+    baseline_points: 12
+    higher_is_better: false
+    help: Baseline is the three fiscal years after the pandemic recovery (2022/23 to 2024/25).
+    sql: |
+      select health_authority as series_id, quarter_start as ds, cases_waiting as y
+      from agg_ha_quarterly where not is_interim
+      order by case when health_authority = 'British Columbia' then 0 else 1 end,
+               health_authority, quarter_start
+  - id: median_wait_by_ha
+    label: Median wait (weeks)
+    unit: weeks
+    baseline_start: "2022-04-01"
+    baseline_points: 12
+    higher_is_better: false
+    help: Baseline is 2022/23 to 2024/25.
+    sql: |
+      select health_authority as series_id, quarter_start as ds, median_wait_weeks as y
+      from agg_ha_quarterly where not is_interim
+      order by case when health_authority = 'British Columbia' then 0 else 1 end,
+               health_authority, quarter_start
+  - id: p90_wait_by_ha
+    label: 90th percentile wait (weeks)
+    unit: weeks
+    baseline_start: "2022-04-01"
+    baseline_points: 12
+    higher_is_better: false
+    help: Baseline is 2022/23 to 2024/25.
+    sql: |
+      select health_authority as series_id, quarter_start as ds, p90_wait_weeks as y
+      from agg_ha_quarterly where not is_interim
+      order by case when health_authority = 'British Columbia' then 0 else 1 end,
+               health_authority, quarter_start
+
+rates:
+  - id: completed_per_100k
+    label: Surgeries completed per 100,000 residents
+    unit: per 100,000 residents
+    reference_group: British Columbia
+    rest_label: the rest of BC
+    period_label: Fiscal year
+    group_label: Health authority
+    caveat: >
+      These are crude rates: the surgical data has no age breakdown, so they cannot be
+      age-standardised, and regions with older populations (e.g. Interior, Vancouver Island)
+      will have higher rates for age-related procedures such as joint replacement. Surgeries are
+      counted where they were performed, not where the patient lives, so these are service
+      volumes relative to the local population. PHSA's provincial services (about 4% of volume)
+      are excluded, so the BC rate here is the five regional health authorities.
+    sql: |
+      with regional as (
+        select fiscal_year as period, 'All Procedures' as subset, health_authority as group_name,
+               cases_completed as events, population
+        from agg_ha_annual
+        where health_authority in ('Fraser', 'Interior', 'Northern', 'Vancouver Coastal', 'Vancouver Island')
+          and fy_start_year >= 2015
+        union all
+        select fiscal_year, procedure_group, health_authority, cases_completed, population
+        from agg_procedure_annual
+        where health_authority in ('Fraser', 'Interior', 'Northern', 'Vancouver Coastal', 'Vancouver Island')
+          and procedure_group in ('Cataract Surgery', 'Hip Replacement', 'Knee Replacement',
+                                  'Cholecystectomy', 'Hernia Repair - Abdominal', 'Dental Surgery')
+          and fy_start_year >= 2015 and cases_completed is not null
+      )
+      select * from regional
+      union all
+      select period, subset, 'British Columbia', sum(events), sum(population)
+      from regional group by period, subset
+      having count(*) = 5
+      order by subset, period, group_name
+
+nl2sql:
+  tables: [agg_ha_annual, agg_procedure_annual, agg_ha_quarterly, agg_ha_procedure_quarterly,
+           fct_surgical_wait_quarterly, fct_population_ha, dq_quarterly_reconciliation,
+           stat_rates, stat_rate_tests, stat_spc, ml_forecasts, ml_anomalies]
+  row_limit: 500
+  timeout_s: 10
+  guidance: |
+    - Health authority and provincial totals: use agg_ha_quarterly / agg_ha_annual (official
+      totals). The provincial total is health_authority = 'British Columbia'. Do not sum
+      fct_surgical_wait_quarterly to get totals: small cells (<5) are suppressed there.
+    - Per procedure group totals: agg_procedure_annual (fiscal year) or agg_ha_procedure_quarterly.
+    - cases_waiting is a count on the last day of a period: never sum it across quarters. For a
+      fiscal year use cases_waiting_year_end in agg_ha_annual / agg_procedure_annual.
+    - median_wait_weeks and p90_wait_weeks are percentiles in weeks: never sum or average them
+      across groups; read the published row for the level asked about.
+    - Fiscal years run April to March and are written '2024/25'; fy_start_year is 2024 for
+      '2024/25'. quarter_start is the first day of the fiscal quarter (Q1 = April).
+    - "Latest" means the most recent period in the table, not today. Rows with is_interim = true
+      are preliminary current-year figures.
+    - Procedure names are exact strings such as 'Hip Replacement', 'Knee Replacement',
+      'Cataract Surgery'. Health authorities: 'Fraser', 'Interior', 'Northern',
+      'Vancouver Coastal', 'Vancouver Island', 'Provincial Health Services Authority'.
+  examples:
+    - question: How many hip replacements were completed in BC in 2024/25?
+      sql: |
+        select cases_completed from agg_procedure_annual
+        where health_authority = 'British Columbia' and procedure_group = 'Hip Replacement'
+          and fiscal_year = '2024/25'
+    - question: Which health authority had the longest median wait in the latest fiscal year?
+      sql: |
+        select health_authority, median_wait_weeks from agg_ha_annual
+        where fy_start_year = (select max(fy_start_year) from agg_ha_annual)
+          and health_authority <> 'British Columbia'
+        order by median_wait_weeks desc limit 1
+
+rag:
+  chunk_chars: 1200
+  chunk_overlap: 200
+  top_k: 4
+  sources:
+    - url: https://open.canada.ca/data/en/dataset/7c1bf2a8-96bb-4ad5-888d-a90672eb306e
+      title: BC Surgical Wait Times — Open Government dataset record
+      publisher: Government of British Columbia via Open Government Portal
+    - url: https://open.canada.ca/data/en/dataset/86839277-986a-4a29-9f70-fa9b1166f6cb
+      title: BC Sub-Provincial Population Estimates and Projections — Open Government dataset record
+      publisher: Government of British Columbia (BC Stats) via Open Government Portal
+    - url: https://laws-lois.justice.gc.ca/eng/acts/C-6/FullText.html
+      title: Canada Health Act (R.S.C., 1985, c. C-6)
+      publisher: Justice Laws Website (Government of Canada)
+
+brief:
+  title: BC Surgical Access Brief
+  kpis: [waiting_latest, completed_fy, median_wait_fy, p90_wait_fy, completed_per_100k, forecast_check]
+  charts: [completed_by_ha, median_wait_by_ha]
+  forecast_targets: [bc_completed, bc_waiting]
+  anomaly_targets: [completed_by_ha]
+  spc_targets: [waiting_by_ha, median_wait_by_ha]
+  max_anomalies: 6
+  forecast_note: >
+    The published quarterly history ends Jan–Mar 2025; fiscal 2025/26 is released only as an
+    annual total. Forecasts therefore cover 2025/26 and are checked against that total (see the
+    forecast-check indicator) rather than projecting past the latest interim quarter.
+
+suggested_questions:
+  - Which health authority had the longest median wait for knee replacement in 2025/26?
+  - How many cataract surgeries did each health authority complete in 2025/26?
+  - How has the number of cases waiting in BC changed since 2019/20?
+  - Which procedure groups had the longest 90th percentile wait in BC in the latest fiscal year?
+  - What share of BC's completed surgeries did Interior perform in each fiscal year since 2020/21?

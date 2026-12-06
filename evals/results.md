@@ -10,11 +10,13 @@ attempt is allowed after a validation or execution error, as in the app.
 
 | Domain | Model / provider | Questions | Execution accuracy | correct | wrong | sql error | unsafe | llm error | Run |
 |---|---|---|---|---|---|---|---|---|---|
+| bc_surgery | Claude (Claude Code sub-agent, recorded responses) | 26 | **92%** | 24 | 2 | 0 | 0 | 0 | 2026-12-06 16:47 UTC |
 | canada_macro | Claude (Claude Code sub-agent, recorded responses) | 28 | **96%** | 27 | 1 | 0 | 0 | 0 | 2026-12-06 09:34 UTC |
 | drug_shortages | Claude (Claude Code sub-agent, recorded responses) | 30 | **100%** | 30 | 0 | 0 | 0 | 0 | 2026-12-06 09:33 UTC |
 
 ## Accuracy by question category
 
+- **bc_surgery / Claude (Claude Code sub-agent, recorded responses)**: aggregate 1/2, anomaly 1/1, change 2/2, data_quality 1/1, forecast 1/1, lookup 8/8, ranking 4/4, rates 2/2, statistics 2/2, time_series 2/3
 - **canada_macro / Claude (Claude Code sub-agent, recorded responses)**: aggregate 10/10, anomaly 1/2, comparison 2/2, filter 2/2, forecast 2/2, lookup 6/6, ranking 1/1, time_series 3/3
 - **drug_shortages / Claude (Claude Code sub-agent, recorded responses)**: aggregate 4/4, anomaly 3/3, breakdown 5/5, comparison 1/1, empty_data 1/1, filter 3/3, forecast 2/2, lookup 3/3, ranking 3/3, ratio 2/2, time_series 3/3
 
@@ -24,6 +26,7 @@ Share of questions whose expected source document is in the top-k passages (no L
 
 | Domain | Questions | Hit@1 | Hit@k | MRR | k |
 |---|---|---|---|---|---|
+| bc_surgery | 10 | 100% | 100% | 1.00 | 4 |
 | canada_macro | 10 | 60% | 100% | 0.78 | 4 |
 | drug_shortages | 10 | 100% | 100% | 1.00 | 4 |
 
@@ -31,10 +34,10 @@ Share of questions whose expected source document is in the top-k passages (no L
 
 | Provider (free tier) | Default model | Status |
 |---|---|---|
-| gemini | `gemini/gemini-2.5-flash` | not yet run: add a key, then `make eval` |
-| groq | `groq/llama-3.3-70b-versatile` | not yet run: add a key, then `make eval` |
-| openrouter | `openrouter/meta-llama/llama-3.3-70b-instruct:free` | not yet run: add a key, then `make eval` |
-| ollama | `ollama/qwen2.5-coder:7b` | not yet run: add a key, then `make eval` |
+| gemini | `gemini/gemini-2.5-flash` | not yet run: set its key (Ollama: OLLAMA_API_BASE), then `make eval` |
+| groq | `groq/llama-3.3-70b-versatile` | not yet run: set its key (Ollama: OLLAMA_API_BASE), then `make eval` |
+| openrouter | `openrouter/meta-llama/llama-3.3-70b-instruct:free` | not yet run: set its key (Ollama: OLLAMA_API_BASE), then `make eval` |
+| ollama | `ollama/qwen2.5-coder:7b` | not yet run: set its key (Ollama: OLLAMA_API_BASE), then `make eval` |
 
 ## How to read these numbers
 
@@ -48,6 +51,13 @@ Share of questions whose expected source document is in the top-k passages (no L
 - A "wrong" can be a defensible reading of an ambiguous question; see Failures.
 
 ## Failures
+
+### bc_surgery / Claude (Claude Code sub-agent, recorded responses)
+
+- `bc11` (wrong) Show Interior Health's median wait in weeks for each quarter of fiscal 2023/24.
+  - predicted: `select period_label as quarter, median_wait_weeks as median_wait_weeks from agg_ha_quarterly where health_authority = 'Interior' and fiscal_year = '2023/24' order by quarter_start`
+- `bc13` (wrong) What was the highest number of people waiting for surgery in BC at the end of any quarter, and in which quarter?
+  - predicted: `select period_label as quarter, cases_waiting as waiting from agg_ha_quarterly where health_authority = 'British Columbia' order by cases_waiting desc limit 1`
 
 ### canada_macro / Claude (Claude Code sub-agent, recorded responses)
 

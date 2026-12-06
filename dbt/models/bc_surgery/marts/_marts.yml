@@ -1,0 +1,227 @@
+version: 2
+
+models:
+  - name: fct_surgical_wait_quarterly
+    description: >
+      Scheduled (elective) surgery per hospital, procedure group and fiscal quarter. Finest grain;
+      totals rows excluded. Counts below 5 are suppressed at source (NULL here), so sums are a
+      lower bound on the official totals.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [quarter_start, health_authority, hospital_name, procedure_group]
+    columns:
+      - name: quarter_start
+        description: First day of the fiscal quarter (Q1 = April 1; Q4 = January 1 of the next calendar year).
+        data_tests: [not_null]
+      - name: fiscal_year
+        description: "BC fiscal year, April 1 to March 31, e.g. 2024/25."
+      - name: fiscal_quarter
+        description: "Q1 (Apr-Jun), Q2 (Jul-Sep), Q3 (Oct-Dec), Q4 (Jan-Mar)."
+      - name: period_label
+        description: "Fiscal year and quarter, e.g. '2024/25 Q3'."
+      - name: health_authority
+        description: "Fraser, Interior, Northern, Vancouver Coastal, Vancouver Island, or Provincial Health Services Authority."
+        data_tests: [not_null]
+      - name: hospital_name
+        description: Hospital where the surgery was performed.
+      - name: procedure_group
+        description: Procedure group, e.g. Hip Replacement, Cataract Surgery.
+      - name: cases_waiting
+        description: Cases waiting on the last day of the quarter (a point-in-time stock; never sum across quarters). NULL if suppressed.
+      - name: cases_completed
+        description: Scheduled surgeries completed during the quarter (a flow). NULL if suppressed.
+      - name: median_wait_weeks
+        description: 50th percentile wait, in weeks, of cases completed in the quarter (cannot be summed or averaged across groups).
+      - name: p90_wait_weeks
+        description: 90th percentile wait in weeks (90% of completed cases waited less).
+      - name: waiting_suppressed
+        description: True when cases waiting was published as "<5".
+      - name: completed_suppressed
+        description: True when cases completed was published as "<5".
+      - name: is_interim
+        description: True for current-year interim figures (may be revised).
+
+  - name: agg_ha_quarterly
+    description: >
+      Official quarterly totals per health authority and for British Columbia (all hospitals,
+      all procedures). Use this for health authority or provincial totals, not sums of the detail.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [quarter_start, health_authority]
+    columns:
+      - name: quarter_start
+        description: First day of the fiscal quarter.
+        data_tests: [not_null]
+      - name: fiscal_year
+        description: "Fiscal year, e.g. 2024/25."
+      - name: fiscal_quarter
+        description: Q1 to Q4.
+      - name: period_label
+        description: "e.g. '2024/25 Q3'."
+      - name: health_authority
+        description: "A health authority, or 'British Columbia' for the provincial total."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [British Columbia, Fraser, Interior, Northern, Provincial Health Services Authority, Vancouver Coastal, Vancouver Island]
+      - name: cases_waiting
+        description: Cases waiting at quarter end (point in time).
+      - name: cases_completed
+        description: Cases completed in the quarter.
+        data_tests: [not_null]
+      - name: median_wait_weeks
+        description: Median (50th percentile) wait in weeks for cases completed in the quarter.
+      - name: p90_wait_weeks
+        description: 90th percentile wait in weeks.
+      - name: is_interim
+        description: True for interim (current-year) figures.
+
+  - name: agg_ha_procedure_quarterly
+    description: Official quarterly totals per health authority (and British Columbia) and procedure group.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [quarter_start, health_authority, procedure_group]
+    columns:
+      - name: quarter_start
+        description: First day of the fiscal quarter.
+      - name: fiscal_year
+        description: Fiscal year.
+      - name: fiscal_quarter
+        description: Q1 to Q4.
+      - name: period_label
+        description: Fiscal year and quarter.
+      - name: health_authority
+        description: "Health authority or 'British Columbia'."
+      - name: procedure_group
+        description: Procedure group.
+      - name: cases_waiting
+        description: Cases waiting at quarter end. NULL if suppressed.
+      - name: cases_completed
+        description: Cases completed in the quarter. NULL if suppressed.
+      - name: median_wait_weeks
+        description: Median wait in weeks.
+      - name: p90_wait_weeks
+        description: 90th percentile wait in weeks.
+      - name: waiting_suppressed
+        description: True if cases waiting was "<5".
+      - name: completed_suppressed
+        description: True if cases completed was "<5".
+      - name: is_interim
+        description: True for interim figures.
+
+  - name: agg_ha_annual
+    description: >
+      Official fiscal-year totals per health authority and British Columbia, linked to the
+      BC Stats July 1 population of the year the fiscal year starts in. Rates are per 100,000
+      residents; NULL for PHSA, which serves the whole province.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [fiscal_year, health_authority]
+    columns:
+      - name: fiscal_year
+        description: "Fiscal year, e.g. 2025/26."
+        data_tests: [not_null]
+      - name: fy_start_year
+        description: Calendar year the fiscal year starts in (also the population year).
+      - name: health_authority
+        description: "Health authority or 'British Columbia'."
+        data_tests: [not_null]
+      - name: cases_completed
+        description: Scheduled surgeries completed in the fiscal year.
+      - name: cases_waiting_year_end
+        description: Cases waiting on March 31 (end of the fiscal year).
+      - name: median_wait_weeks
+        description: Median wait in weeks for cases completed in the year.
+      - name: p90_wait_weeks
+        description: 90th percentile wait in weeks.
+      - name: population
+        description: BC Stats population on July 1 of fy_start_year (NULL for PHSA).
+      - name: population_type
+        description: Estimate, or Projection for years after the latest estimate.
+      - name: completed_per_100k
+        description: Completed surgeries per 100,000 residents of the health authority. Surgeries are counted where performed, not where the patient lives.
+      - name: waiting_per_100k
+        description: Cases waiting at year end per 100,000 residents.
+
+  - name: agg_procedure_annual
+    description: Official fiscal-year totals per health authority (and British Columbia) and procedure group, with population.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [fiscal_year, health_authority, procedure_group]
+    columns:
+      - name: fiscal_year
+        description: Fiscal year.
+      - name: fy_start_year
+        description: Calendar year the fiscal year starts in.
+      - name: health_authority
+        description: "Health authority or 'British Columbia'."
+      - name: procedure_group
+        description: Procedure group.
+      - name: cases_completed
+        description: Completed in the fiscal year. NULL if suppressed.
+      - name: cases_waiting_year_end
+        description: Waiting at year end. NULL if suppressed.
+      - name: median_wait_weeks
+        description: Median wait in weeks.
+      - name: p90_wait_weeks
+        description: 90th percentile wait in weeks.
+      - name: completed_suppressed
+        description: True if completed was "<5".
+      - name: waiting_suppressed
+        description: True if waiting was "<5".
+      - name: population
+        description: July 1 population of the health authority (NULL for PHSA).
+
+  - name: fct_population_ha
+    description: BC Stats population on July 1 by health authority and for British Columbia (estimates, then projections).
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [health_authority, year]
+    columns:
+      - name: health_authority
+        description: "Health authority or 'British Columbia'."
+      - name: year
+        description: Calendar year (population on July 1).
+      - name: population
+        description: Total population, all ages and genders.
+        data_tests: [not_null]
+      - name: population_type
+        description: Estimate or Projection.
+
+  - name: dq_quarterly_reconciliation
+    description: >
+      Data quality check: official health authority totals vs the sum of the hospital-by-procedure
+      detail. The gap is suppressed small cells.
+    columns:
+      - name: quarter_start
+        description: First day of the fiscal quarter.
+      - name: period_label
+        description: Fiscal year and quarter.
+      - name: health_authority
+        description: Health authority.
+      - name: official_completed
+        description: Published total cases completed.
+      - name: detail_completed
+        description: Sum of the hospital-by-procedure detail.
+      - name: completed_gap
+        description: Official minus detail (cases hidden by suppression).
+      - name: completed_coverage_pct
+        description: Detail as a percentage of the official total.
+        data_tests: [not_null]
+      - name: official_waiting
+        description: Published total cases waiting.
+      - name: detail_waiting
+        description: Sum of the detail.
+      - name: waiting_coverage_pct
+        description: Detail as a percentage of the official total.
+      - name: suppressed_completed_cells
+        description: Detail cells with completed published as "<5".
+      - name: detail_cells
+        description: Detail cells (hospital x procedure) in the quarter.

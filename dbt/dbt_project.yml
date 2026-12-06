@@ -27,6 +27,12 @@ models:
       intermediate: {+schema: intermediate}
       marts: {+schema: marts, +materialized: table}
 
+    bc_surgery:
+      +tags: ["bc_surgery"]
+      staging: {+schema: staging}
+      intermediate: {+schema: intermediate}
+      marts: {+schema: marts, +materialized: table}
+
 data_tests:
   insightpilot:
     +severity: error

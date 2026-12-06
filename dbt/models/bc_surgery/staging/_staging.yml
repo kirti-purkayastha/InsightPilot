@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: stg_swt__quarterly
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [fiscal_year, fiscal_quarter, health_authority, hospital_name, procedure_group]
+    columns:
+      - name: fiscal_quarter
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Q1, Q2, Q3, Q4]
+      - name: quarter_start
+        data_tests: [not_null]
+      - name: health_authority
+        data_tests: [not_null]
+  - name: stg_swt__interim
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [fiscal_year, fiscal_quarter, health_authority, hospital_name, procedure_group]
+    columns:
+      - name: fiscal_quarter
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Q1, Q2, Q3, Q4]
+  - name: stg_swt__annual
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [fiscal_year, health_authority, hospital_name, procedure_group]
+    columns:
+      - name: fy_start_year
+        data_tests: [not_null]
+  - name: stg_bcstats__ha_population
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [health_authority, year]
+    columns:
+      - name: population
+        data_tests: [not_null]
+      - name: population_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Estimate, Projection]

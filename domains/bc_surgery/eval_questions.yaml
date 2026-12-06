@@ -1,0 +1,212 @@
+# Golden questions for the NL2SQL eval. Gold SQL is hand-written and checked against the
+# real data; scoring compares result sets (see src/insightpilot/evals/compare.py).
+questions:
+  - id: bc01
+    category: lookup
+    question: How many surgical cases were completed in British Columbia in fiscal year 2024/25?
+    sql: |
+      select cases_completed from agg_ha_annual
+      where health_authority = 'British Columbia' and fiscal_year = '2024/25'
+  - id: bc02
+    category: lookup
+    question: How many people were waiting for surgery in BC at the end of the latest quarter?
+    sql: |
+      select cases_waiting from agg_ha_quarterly
+      where health_authority = 'British Columbia'
+      order by quarter_start desc limit 1
+  - id: bc03
+    category: lookup
+    question: What was the provincial median wait in weeks in 2025/26?
+    sql: |
+      select median_wait_weeks from agg_ha_annual
+      where health_authority = 'British Columbia' and fiscal_year = '2025/26'
+  - id: bc04
+    category: lookup
+    question: What was the 90th percentile wait for knee replacement in BC in 2024/25?
+    sql: |
+      select p90_wait_weeks from agg_procedure_annual
+      where health_authority = 'British Columbia' and procedure_group = 'Knee Replacement'
+        and fiscal_year = '2024/25'
+  - id: bc05
+    category: lookup
+    question: How many hip replacements were completed in Interior Health in 2023/24?
+    sql: |
+      select cases_completed from agg_procedure_annual
+      where health_authority = 'Interior' and procedure_group = 'Hip Replacement'
+        and fiscal_year = '2023/24'
+  - id: bc06
+    category: ranking
+    ordered: true
+    question: Rank the health authorities by surgeries completed in 2025/26, highest first.
+    sql: |
+      select health_authority, cases_completed from agg_ha_annual
+      where fiscal_year = '2025/26' and health_authority <> 'British Columbia'
+      order by cases_completed desc
+  - id: bc07
+    category: ranking
+    question: Which health authority had the longest median wait in 2025/26?
+    sql: |
+      select health_authority, median_wait_weeks from agg_ha_annual
+      where fiscal_year = '2025/26' and health_authority <> 'British Columbia'
+      order by median_wait_weeks desc limit 1
+  - id: bc08
+    category: ranking
+    ordered: true
+    question: >-
+      Which five procedure groups had the longest 90th percentile wait in BC in 2025/26?
+      Show the procedure and the wait.
+    sql: |
+      select procedure_group, p90_wait_weeks from agg_procedure_annual
+      where health_authority = 'British Columbia' and fiscal_year = '2025/26'
+        and p90_wait_weeks is not null
+      order by p90_wait_weeks desc limit 5
+  - id: bc09
+    category: ranking
+    ordered: true
+    question: Which three procedure groups had the most completed cases in BC in 2024/25?
+    sql: |
+      select procedure_group, cases_completed from agg_procedure_annual
+      where health_authority = 'British Columbia' and fiscal_year = '2024/25'
+      order by cases_completed desc limit 3
+  - id: bc10
+    category: time_series
+    ordered: true
+    question: Show the number of surgeries completed in BC for each fiscal year, in order.
+    sql: |
+      select fiscal_year, cases_completed from agg_ha_annual
+      where health_authority = 'British Columbia' order by fy_start_year
+  - id: bc11
+    category: time_series
+    ordered: true
+    question: Show Interior Health's median wait in weeks for each quarter of fiscal 2023/24.
+    sql: |
+      select quarter_start, median_wait_weeks from agg_ha_quarterly
+      where health_authority = 'Interior' and fiscal_year = '2023/24'
+      order by quarter_start
+  - id: bc12
+    category: time_series
+    ordered: true
+    question: >-
+      How many cataract surgeries were completed in BC each fiscal year from 2019/20 to
+      2024/25?
+    sql: |
+      select fiscal_year, cases_completed from agg_procedure_annual
+      where health_authority = 'British Columbia' and procedure_group = 'Cataract Surgery'
+        and fy_start_year between 2019 and 2024
+      order by fy_start_year
+  - id: bc13
+    category: aggregate
+    question: >-
+      What was the highest number of people waiting for surgery in BC at the end of any quarter,
+      and in which quarter?
+    sql: |
+      select quarter_start, cases_waiting from agg_ha_quarterly
+      where health_authority = 'British Columbia'
+      order by cases_waiting desc limit 1
+  - id: bc14
+    category: aggregate
+    question: How many surgeries were completed in BC in total across fiscal years 2020/21 to 2024/25?
+    sql: |
+      select sum(cases_completed) as total_completed from agg_ha_annual
+      where health_authority = 'British Columbia' and fy_start_year between 2020 and 2024
+  - id: bc15
+    category: change
+    question: >-
+      By what percentage did BC surgical completions change from 2019/20 to 2020/21? Round to
+      one decimal.
+    sql: |
+      select round(100.0 * (b.cases_completed - a.cases_completed) / a.cases_completed, 1)
+        as pct_change
+      from agg_ha_annual a join agg_ha_annual b using (health_authority)
+      where health_authority = 'British Columbia'
+        and a.fiscal_year = '2019/20' and b.fiscal_year = '2020/21'
+  - id: bc16
+    category: change
+    question: >-
+      For each health authority, how did the median wait change in weeks between 2024/25 and
+      2025/26?
+    sql: |
+      select a.health_authority, b.median_wait_weeks - a.median_wait_weeks as change_weeks
+      from agg_ha_annual a join agg_ha_annual b using (health_authority)
+      where a.fiscal_year = '2024/25' and b.fiscal_year = '2025/26'
+        and a.health_authority <> 'British Columbia'
+  - id: bc17
+    category: rates
+    question: What was Interior Health's rate of completed surgeries per 100,000 residents in 2024/25?
+    sql: |
+      select completed_per_100k from agg_ha_annual
+      where health_authority = 'Interior' and fiscal_year = '2024/25'
+  - id: bc18
+    category: rates
+    ordered: true
+    question: >-
+      Rank the regional health authorities by completed surgeries per 100,000 population in
+      2025/26, highest first.
+    sql: |
+      select health_authority, completed_per_100k from agg_ha_annual
+      where fiscal_year = '2025/26' and completed_per_100k is not null
+        and health_authority <> 'British Columbia'
+      order by completed_per_100k desc
+  - id: bc19
+    category: statistics
+    question: >-
+      Which health authorities had an all-procedures surgery rate in 2025/26 that was
+      significantly different from the rest of BC?
+    sql: |
+      select group_name, rate_ratio from stat_rate_tests
+      where subset = 'All Procedures' and comparison = 'vs_rest' and period = '2025/26'
+        and significant
+  - id: bc20
+    category: statistics
+    question: >-
+      Which health authority and quarter combinations of the waiting list chart are flagged as
+      special-cause signals on the control chart?
+    sql: |
+      select series_id, ds from stat_spc
+      where target_id = 'waiting_by_ha' and signal
+  - id: bc21
+    category: lookup
+    question: What was the population of the Interior health authority in 2024?
+    sql: |
+      select population from fct_population_ha
+      where health_authority = 'Interior' and year = 2024
+  - id: bc22
+    category: lookup
+    question: How many quarters of surgical wait-time data are there for British Columbia?
+    sql: |
+      select count(*) as quarters from agg_ha_quarterly
+      where health_authority = 'British Columbia'
+  - id: bc23
+    category: data_quality
+    question: >-
+      In the latest quarter, what share of each health authority's official completed cases is
+      covered by the hospital-level detail rows?
+    sql: |
+      select health_authority, completed_coverage_pct from dq_quarterly_reconciliation
+      where quarter_start = (select max(quarter_start) from dq_quarterly_reconciliation)
+  - id: bc24
+    category: lookup
+    question: >-
+      Which hospital in Interior Health completed the most knee replacements in fiscal
+      2024/25?
+    sql: |
+      select hospital_name, sum(cases_completed) as completed
+      from fct_surgical_wait_quarterly
+      where health_authority = 'Interior' and procedure_group = 'Knee Replacement'
+        and fiscal_year = '2024/25' and hospital_name <> 'All Facilities'
+      group by hospital_name order by completed desc limit 1
+  - id: bc25
+    category: forecast
+    ordered: true
+    question: >-
+      What are the forecast BC surgical completions for each quarter of the forecast horizon?
+    sql: |
+      select ds, yhat from ml_forecasts
+      where target_id = 'bc_completed' order by ds
+  - id: bc26
+    category: anomaly
+    question: >-
+      List the health authorities and quarters flagged as anomalies in completed surgical cases.
+    sql: |
+      select series_id, ds from ml_anomalies
+      where target_id = 'completed_by_ha'

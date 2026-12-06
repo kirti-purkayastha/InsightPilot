@@ -1,0 +1,366 @@
+{
+  "domain": "bc_surgery",
+  "label": "Claude (Claude Code sub-agent, recorded responses)",
+  "nl2sql": {
+    "domain": "bc_surgery",
+    "label": "Claude (Claude Code sub-agent, recorded responses)",
+    "n": 26,
+    "accuracy": 0.9231,
+    "counts": {
+      "correct": 24,
+      "wrong": 2
+    },
+    "results": [
+      {
+        "id": "bc01",
+        "category": "lookup",
+        "question": "How many surgical cases were completed in British Columbia in fiscal year 2024/25?",
+        "status": "correct",
+        "predicted_sql": "select cases_completed as completed\nfrom agg_ha_annual\nwhere health_authority = 'British Columbia' and fiscal_year = '2024/25'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004558352999993076
+      },
+      {
+        "id": "bc02",
+        "category": "lookup",
+        "question": "How many people were waiting for surgery in BC at the end of the latest quarter?",
+        "status": "correct",
+        "predicted_sql": "select period_label as period, cases_waiting as waiting\nfrom agg_ha_quarterly\nwhere health_authority = 'British Columbia'\n  and quarter_start = (select max(quarter_start) from agg_ha_quarterly)",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.003932128000002422
+      },
+      {
+        "id": "bc03",
+        "category": "lookup",
+        "question": "What was the provincial median wait in weeks in 2025/26?",
+        "status": "correct",
+        "predicted_sql": "select median_wait_weeks as median_wait_weeks\nfrom agg_ha_annual\nwhere health_authority = 'British Columbia' and fiscal_year = '2025/26'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002203556000011986
+      },
+      {
+        "id": "bc04",
+        "category": "lookup",
+        "question": "What was the 90th percentile wait for knee replacement in BC in 2024/25?",
+        "status": "correct",
+        "predicted_sql": "select p90_wait_weeks as p90_wait_weeks\nfrom agg_procedure_annual\nwhere health_authority = 'British Columbia' and procedure_group = 'Knee Replacement'\n  and fiscal_year = '2024/25'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0023739849999913076
+      },
+      {
+        "id": "bc05",
+        "category": "lookup",
+        "question": "How many hip replacements were completed in Interior Health in 2023/24?",
+        "status": "correct",
+        "predicted_sql": "select cases_completed as completed\nfrom agg_procedure_annual\nwhere health_authority = 'Interior' and procedure_group = 'Hip Replacement'\n  and fiscal_year = '2023/24'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0024508640000107107
+      },
+      {
+        "id": "bc06",
+        "category": "ranking",
+        "question": "Rank the health authorities by surgeries completed in 2025/26, highest first.",
+        "status": "correct",
+        "predicted_sql": "select health_authority as health_authority, cases_completed as completed\nfrom agg_ha_annual\nwhere fiscal_year = '2025/26' and health_authority <> 'British Columbia'\norder by cases_completed desc",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002556631999993897
+      },
+      {
+        "id": "bc07",
+        "category": "ranking",
+        "question": "Which health authority had the longest median wait in 2025/26?",
+        "status": "correct",
+        "predicted_sql": "select health_authority as health_authority, median_wait_weeks as median_wait_weeks\nfrom agg_ha_annual\nwhere fiscal_year = '2025/26' and health_authority <> 'British Columbia'\norder by median_wait_weeks desc limit 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0027356819999937443
+      },
+      {
+        "id": "bc08",
+        "category": "ranking",
+        "question": "Which five procedure groups had the longest 90th percentile wait in BC in 2025/26? Show the procedure and the wait.",
+        "status": "correct",
+        "predicted_sql": "select procedure_group as procedure, p90_wait_weeks as p90_wait_weeks\nfrom agg_procedure_annual\nwhere health_authority = 'British Columbia' and fiscal_year = '2025/26'\n  and p90_wait_weeks is not null\norder by p90_wait_weeks desc limit 5",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.00369651400001203
+      },
+      {
+        "id": "bc09",
+        "category": "ranking",
+        "question": "Which three procedure groups had the most completed cases in BC in 2024/25?",
+        "status": "correct",
+        "predicted_sql": "select procedure_group as procedure, cases_completed as completed\nfrom agg_procedure_annual\nwhere health_authority = 'British Columbia' and fiscal_year = '2024/25'\n  and cases_completed is not null\norder by cases_completed desc limit 3",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.00350430700000004
+      },
+      {
+        "id": "bc10",
+        "category": "time_series",
+        "question": "Show the number of surgeries completed in BC for each fiscal year, in order.",
+        "status": "correct",
+        "predicted_sql": "select fiscal_year as fiscal_year, cases_completed as completed\nfrom agg_ha_annual\nwhere health_authority = 'British Columbia'\norder by fy_start_year",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0021720919999950183
+      },
+      {
+        "id": "bc11",
+        "category": "time_series",
+        "question": "Show Interior Health's median wait in weeks for each quarter of fiscal 2023/24.",
+        "status": "wrong",
+        "predicted_sql": "select period_label as quarter, median_wait_weeks as median_wait_weeks\nfrom agg_ha_quarterly\nwhere health_authority = 'Interior' and fiscal_year = '2023/24'\norder by quarter_start",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0023606319999913694
+      },
+      {
+        "id": "bc12",
+        "category": "time_series",
+        "question": "How many cataract surgeries were completed in BC each fiscal year from 2019/20 to 2024/25?",
+        "status": "correct",
+        "predicted_sql": "select fiscal_year as fiscal_year, cases_completed as completed\nfrom agg_procedure_annual\nwhere health_authority = 'British Columbia' and procedure_group = 'Cataract Surgery'\n  and fy_start_year between 2019 and 2024\norder by fy_start_year",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0023925130000037598
+      },
+      {
+        "id": "bc13",
+        "category": "aggregate",
+        "question": "What was the highest number of people waiting for surgery in BC at the end of any quarter, and in which quarter?",
+        "status": "wrong",
+        "predicted_sql": "select period_label as quarter, cases_waiting as waiting\nfrom agg_ha_quarterly\nwhere health_authority = 'British Columbia'\norder by cases_waiting desc limit 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002643524999996316
+      },
+      {
+        "id": "bc14",
+        "category": "aggregate",
+        "question": "How many surgeries were completed in BC in total across fiscal years 2020/21 to 2024/25?",
+        "status": "correct",
+        "predicted_sql": "select sum(cases_completed) as total_completed\nfrom agg_ha_annual\nwhere health_authority = 'British Columbia'\n  and fy_start_year between 2020 and 2024",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0021425520000093456
+      },
+      {
+        "id": "bc15",
+        "category": "change",
+        "question": "By what percentage did BC surgical completions change from 2019/20 to 2020/21? Round to one decimal.",
+        "status": "correct",
+        "predicted_sql": "select round(100.0 * (cur.cases_completed - prev.cases_completed) / prev.cases_completed, 1) as pct_change\nfrom agg_ha_annual cur\njoin agg_ha_annual prev\n  on prev.health_authority = cur.health_authority\nwhere cur.health_authority = 'British Columbia'\n  and cur.fiscal_year = '2020/21'\n  and prev.fiscal_year = '2019/20'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0038034039999956804
+      },
+      {
+        "id": "bc16",
+        "category": "change",
+        "question": "For each health authority, how did the median wait change in weeks between 2024/25 and 2025/26?",
+        "status": "correct",
+        "predicted_sql": "select a.health_authority as health_authority,\n       a.median_wait_weeks as median_2024_25,\n       b.median_wait_weeks as median_2025_26,\n       b.median_wait_weeks - a.median_wait_weeks as change_weeks\nfrom agg_ha_annual a\njoin agg_ha_annual b\n  on b.health_authority = a.health_authority\nwhere a.fiscal_year = '2024/25' and b.fiscal_year = '2025/26'\n  and a.health_authority <> 'British Columbia'\norder by change_weeks desc",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004215118999994161
+      },
+      {
+        "id": "bc17",
+        "category": "rates",
+        "question": "What was Interior Health's rate of completed surgeries per 100,000 residents in 2024/25?",
+        "status": "correct",
+        "predicted_sql": "select completed_per_100k as completed_per_100k\nfrom agg_ha_annual\nwhere health_authority = 'Interior' and fiscal_year = '2024/25'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0027596329999965974
+      },
+      {
+        "id": "bc18",
+        "category": "rates",
+        "question": "Rank the regional health authorities by completed surgeries per 100,000 population in 2025/26, highest first.",
+        "status": "correct",
+        "predicted_sql": "select health_authority as health_authority, completed_per_100k as completed_per_100k\nfrom agg_ha_annual\nwhere fiscal_year = '2025/26'\n  and health_authority not in ('British Columbia', 'Provincial Health Services Authority')\norder by completed_per_100k desc",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002882408999994368
+      },
+      {
+        "id": "bc19",
+        "category": "statistics",
+        "question": "Which health authorities had an all-procedures surgery rate in 2025/26 that was significantly different from the rest of BC?",
+        "status": "correct",
+        "predicted_sql": "select group_name as health_authority, rate as rate, compare_rate as rest_of_bc_rate,\n       rate_ratio as rate_ratio, p_adjusted as p_adjusted\nfrom stat_rate_tests\nwhere target_id = 'completed_per_100k' and subset = 'All Procedures'\n  and comparison = 'vs_rest' and period = '2025/26'\n  and significant\norder by rate_ratio desc",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.003399174999998422
+      },
+      {
+        "id": "bc20",
+        "category": "statistics",
+        "question": "Which health authority and quarter combinations of the waiting list chart are flagged as special-cause signals on the control chart?",
+        "status": "correct",
+        "predicted_sql": "select series_id as health_authority, ds as quarter_start, y as cases_waiting,\n       rules as rules, explanation as explanation\nfrom stat_spc\nwhere target_id = 'waiting_by_ha' and signal\norder by series_id, ds",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.003357980999993515
+      },
+      {
+        "id": "bc21",
+        "category": "lookup",
+        "question": "What was the population of the Interior health authority in 2024?",
+        "status": "correct",
+        "predicted_sql": "select population as population, population_type as population_type\nfrom fct_population_ha\nwhere health_authority = 'Interior' and year = 2024",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002476419000004171
+      },
+      {
+        "id": "bc22",
+        "category": "lookup",
+        "question": "How many quarters of surgical wait-time data are there for British Columbia?",
+        "status": "correct",
+        "predicted_sql": "select count(distinct quarter_start) as quarters\nfrom agg_ha_quarterly\nwhere health_authority = 'British Columbia'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0025415629999940847
+      },
+      {
+        "id": "bc23",
+        "category": "data_quality",
+        "question": "In the latest quarter, what share of each health authority's official completed cases is covered by the hospital-level detail rows?",
+        "status": "correct",
+        "predicted_sql": "select health_authority as health_authority, period_label as quarter,\n       official_completed as official_completed, detail_completed as detail_completed,\n       completed_coverage_pct as coverage_pct\nfrom dq_quarterly_reconciliation\nwhere quarter_start = (select max(quarter_start) from dq_quarterly_reconciliation)\norder by completed_coverage_pct",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0038429150000069967
+      },
+      {
+        "id": "bc24",
+        "category": "lookup",
+        "question": "Which hospital in Interior Health completed the most knee replacements in fiscal 2024/25?",
+        "status": "correct",
+        "predicted_sql": "select hospital_name as hospital, sum(cases_completed) as completed\nfrom fct_surgical_wait_quarterly\nwhere health_authority = 'Interior' and procedure_group = 'Knee Replacement'\n  and fiscal_year = '2024/25'\ngroup by hospital_name\norder by completed desc nulls last limit 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004067474000009952
+      },
+      {
+        "id": "bc25",
+        "category": "forecast",
+        "question": "What are the forecast BC surgical completions for each quarter of the forecast horizon?",
+        "status": "correct",
+        "predicted_sql": "select ds as period, model as model, yhat as forecast,\n       lo80 as lo80, hi80 as hi80, lo95 as lo95, hi95 as hi95\nfrom ml_forecasts\nwhere target_id = 'bc_completed'\norder by ds",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0025660670000036134
+      },
+      {
+        "id": "bc26",
+        "category": "anomaly",
+        "question": "List the health authorities and quarters flagged as anomalies in completed surgical cases.",
+        "status": "correct",
+        "predicted_sql": "select series_id as health_authority, ds as quarter_start, y as completed,\n       expected as expected, direction as direction, explanation as explanation\nfrom ml_anomalies\nwhere target_id = 'completed_by_ha'\norder by ds, series_id",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002777893000001086
+      }
+    ]
+  },
+  "retrieval": {
+    "n": 10,
+    "k": 4,
+    "hit_at_1": 1.0,
+    "hit_at_k": 1.0,
+    "mrr": 1.0,
+    "results": [
+      {
+        "id": "br01",
+        "question": "Does the BC surgical wait times data include unscheduled or emergency surgery?",
+        "expected": [
+          "bc-surgical-wait-times-open-government-dataset-record"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "br02",
+        "question": "Which files are published in the BC surgical wait times dataset?",
+        "expected": [
+          "bc-surgical-wait-times-open-government-dataset-record"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "br03",
+        "question": "Who do I contact with questions about the surgical wait times data?",
+        "expected": [
+          "bc-surgical-wait-times-open-government-dataset-record"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "br04",
+        "question": "Which region types are the BC population estimates available for?",
+        "expected": [
+          "bc-sub-provincial-population-estimates-and-projections-open-government-dataset-r"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "br05",
+        "question": "Who publishes the sub-provincial population estimates and projections?",
+        "expected": [
+          "bc-sub-provincial-population-estimates-and-projections-open-government-dataset-r"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "br06",
+        "question": "What are the five program criteria a provincial health insurance plan must meet?",
+        "expected": [
+          "canada-health-act-r-s-c-1985-c-c-6"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "br07",
+        "question": "What does accessibility mean for insured health services under federal law?",
+        "expected": [
+          "canada-health-act-r-s-c-1985-c-c-6"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "br08",
+        "question": "What happens to federal cash contributions if a province allows extra-billing?",
+        "expected": [
+          "canada-health-act-r-s-c-1985-c-c-6"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "br09",
+        "question": "How is portability defined for residents who move between provinces?",
+        "expected": [
+          "canada-health-act-r-s-c-1985-c-c-6"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "br10",
+        "question": "What licence are the BC surgical wait times published under?",
+        "expected": [
+          "bc-surgical-wait-times-open-government-dataset-record"
+        ],
+        "rank": 1
+      }
+    ]
+  },
+  "saved_at": "2026-12-06 16:47 UTC"
+}

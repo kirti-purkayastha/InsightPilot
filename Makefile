@@ -1,6 +1,6 @@
 # InsightPilot — common tasks. Override the domain with: make all DOMAIN=canada_macro
 DOMAIN ?= drug_shortages
-DOMAINS ?= drug_shortages canada_macro
+DOMAINS ?= drug_shortages canada_macro bc_surgery
 # SAMPLE=1 builds from the small real samples shipped in each pack (fast, offline)
 SAMPLE_FLAG := $(if $(SAMPLE),--sample,)
 RUN := uv run

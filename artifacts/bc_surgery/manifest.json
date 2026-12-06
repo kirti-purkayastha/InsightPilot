@@ -1,0 +1,110 @@
+{
+  "domain": "bc_surgery",
+  "built_at": "2026-12-06 10:58:19.567648",
+  "data_as_of": "2026-06-30 00:00:00",
+  "mode": "live",
+  "tables": [
+    {
+      "table": "_meta",
+      "rows": 1,
+      "bytes": 857,
+      "sha256": "18edcf8a4dcc69be"
+    },
+    {
+      "table": "_schema_docs",
+      "rows": 164,
+      "bytes": 6581,
+      "sha256": "ac7def286d6ac202"
+    },
+    {
+      "table": "agg_ha_annual",
+      "rows": 119,
+      "bytes": 4791,
+      "sha256": "63dbc88487c0dba0"
+    },
+    {
+      "table": "agg_ha_procedure_quarterly",
+      "rows": 35485,
+      "bytes": 218124,
+      "sha256": "ab8f95cf6e02ea93"
+    },
+    {
+      "table": "agg_ha_quarterly",
+      "rows": 455,
+      "bytes": 6756,
+      "sha256": "708a55f800ff893a"
+    },
+    {
+      "table": "agg_procedure_annual",
+      "rows": 9460,
+      "bytes": 70820,
+      "sha256": "51c6b5da42d3f5f3"
+    },
+    {
+      "table": "dq_quarterly_reconciliation",
+      "rows": 390,
+      "bytes": 10576,
+      "sha256": "9d53b540242f754f"
+    },
+    {
+      "table": "fct_population_ha",
+      "rows": 378,
+      "bytes": 2551,
+      "sha256": "633ff721efa689ae"
+    },
+    {
+      "table": "fct_surgical_wait_quarterly",
+      "rows": 166385,
+      "bytes": 777506,
+      "sha256": "036778d0e70c267d"
+    },
+    {
+      "table": "ml_anomalies",
+      "rows": 17,
+      "bytes": 3464,
+      "sha256": "b50a76f1f55a2bcc"
+    },
+    {
+      "table": "ml_backtest_metrics",
+      "rows": 14,
+      "bytes": 2390,
+      "sha256": "8caa353b06187101"
+    },
+    {
+      "table": "ml_backtest_predictions",
+      "rows": 448,
+      "bytes": 4024,
+      "sha256": "a962de6d293deec8"
+    },
+    {
+      "table": "ml_forecast_runs",
+      "rows": 3,
+      "bytes": 2025,
+      "sha256": "ea898c30b611353a"
+    },
+    {
+      "table": "ml_forecasts",
+      "rows": 12,
+      "bytes": 1755,
+      "sha256": "9c55644a0a5229e3"
+    },
+    {
+      "table": "stat_rate_tests",
+      "rows": 805,
+      "bytes": 69344,
+      "sha256": "9ce4d51a4b19f322"
+    },
+    {
+      "table": "stat_rates",
+      "rows": 462,
+      "bytes": 14611,
+      "sha256": "990812d82aa283c9"
+    },
+    {
+      "table": "stat_spc",
+      "rows": 1344,
+      "bytes": 12396,
+      "sha256": "a5853662362d8b26"
+    }
+  ]
+}

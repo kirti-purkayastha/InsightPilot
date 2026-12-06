@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: bc_surgery_raw
+    description: >
+      Raw tables landed by domains/bc_surgery/ingest.py from the BC Data Catalogue (Open
+      Government Licence - British Columbia).
+    meta:
+      external_location: "{{ env_var('INSIGHTPILOT_RAW') }}/{name}.parquet"
+    tables:
+      - name: swt_quarterly
+        description: BC Surgical Wait Times, historical quarterly file (counts as text; "<5" = suppressed).
+      - name: swt_interim
+        description: BC Surgical Wait Times, current fiscal year interim quarterly file.
+      - name: swt_annual
+        description: BC Surgical Wait Times, historical annual file.
+      - name: ha_population
+        description: BC Stats population estimates and projections by health authority (July 1).
