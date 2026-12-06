@@ -1,9 +1,12 @@
 # InsightPilot — common tasks. Override the domain with: make all DOMAIN=canada_macro
 DOMAIN ?= drug_shortages
+DOMAINS ?= drug_shortages canada_macro
+# SAMPLE=1 builds from the small real samples shipped in each pack (fast, offline)
+SAMPLE_FLAG := $(if $(SAMPLE),--sample,)
 RUN := uv run
 IP := $(RUN) insightpilot
 
-.PHONY: help setup ingest transform train index artifacts app test lint typecheck dbt-test brief eval all clean
+.PHONY: pipeline screenshots help setup ingest transform train index artifacts app test lint typecheck dbt-test brief eval all clean
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -46,9 +49,13 @@ lint:  ## Ruff lint + format check
 typecheck:  ## mypy (strict) on src/
 	$(RUN) mypy
 
-all: setup  ## Full pipeline for DOMAIN then lint + tests
-	$(IP) run-all $(DOMAIN)
-	$(MAKE) lint typecheck test
+pipeline:  ## ingest -> dbt -> train -> export -> index -> brief for every domain
+	for d in $(DOMAINS); do $(IP) run-all $$d $(SAMPLE_FLAG) || exit 1; done
+
+screenshots:  ## Refresh assets/*.png from a running app (make app in another shell)
+	$(RUN) python scripts/screenshots.py
+
+all: setup pipeline lint typecheck test  ## Fresh clone -> data -> models -> checks
 
 clean:  ## Remove build outputs (keeps raw downloads)
 	rm -rf dbt/target dbt/logs .pytest_cache .mypy_cache .ruff_cache htmlcov .coverage

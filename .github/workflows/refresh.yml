@@ -1,0 +1,65 @@
+name: Refresh data
+
+# Daily: pull the latest public data, rebuild models/forecasts/anomalies/briefs, and commit
+# the small published artifacts. The deployed app picks them up on its next restart.
+on:
+  schedule:
+    - cron: "17 9 * * *" # 09:17 UTC daily (Valet publishes ~16:30 ET the previous day)
+  workflow_dispatch:
+    inputs:
+      fetch_docs:
+        description: "Also re-download the RAG source documents"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HF_HUB_DISABLE_XET: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - name: Install system libraries for WeasyPrint
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0
+      - name: Install dependencies
+        run: uv sync --extra pipeline
+      - name: Restore download cache (ETag-aware, avoids re-downloading unchanged files)
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/*/cache
+            .cache/fastembed
+          key: raw-${{ github.run_id }}
+          restore-keys: raw-
+      - name: Re-download source documents
+        if: ${{ inputs.fetch_docs }}
+        run: |
+          uv run insightpilot fetch-docs drug_shortages
+          uv run insightpilot fetch-docs canada_macro
+      - name: Run the pipeline for every domain
+        run: make pipeline
+      - name: Tests against the fresh build
+        run: uv run pytest -m "not network" -q --no-cov
+      - name: Commit published artifacts if they changed
+        run: |
+          git config user.name "insightpilot-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add artifacts domains/*/docs
+          if git diff --cached --quiet; then
+            echo "No data changes."
+          else
+            git commit -m "data: scheduled refresh $(date -u +%Y-%m-%d)"
+            git push
+          fi

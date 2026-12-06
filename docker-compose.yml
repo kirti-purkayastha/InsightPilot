@@ -1,0 +1,34 @@
+# `docker compose up` serves the app on http://localhost:8501 from the committed artifacts.
+# `docker compose --profile pipeline run --rm pipeline` rebuilds the data first (live sources).
+services:
+  app:
+    build: .
+    image: insightpilot:latest
+    ports: ["8501:8501"]
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+      - app-cache:/app/.cache
+    restart: unless-stopped
+
+  pipeline:
+    profiles: ["pipeline"]
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    working_dir: /work
+    environment:
+      HF_HUB_DISABLE_XET: "1"
+      UV_LINK_MODE: copy
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - .:/work
+    command: >
+      sh -c "apt-get update -qq && apt-get install -y -qq make libpango-1.0-0 libpangoft2-1.0-0 >/dev/null &&
+             uv sync --extra pipeline --no-dev &&
+             uv run insightpilot run-all drug_shortages && uv run insightpilot run-all canada_macro"
+
+volumes:
+  app-cache:
