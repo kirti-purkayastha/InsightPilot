@@ -1,0 +1,278 @@
+name: drug_shortages
+title: Drug Safety & Shortages — Canada
+tagline: Adverse reaction reporting trends from Canada Vigilance, plus drug shortage reports when supplied.
+description: >
+  Health Canada's Canada Vigilance adverse reaction reports (deduplicated, received since 2010),
+  modelled into monthly trends by body system and suspect active ingredient. Drug shortage and
+  discontinuation reports from Health Product Shortages Canada are added when an export or API
+  access is provided.
+disclaimer: >
+  Adverse reaction reports describe suspected associations. They do not establish that a product
+  caused a reaction, and report counts reflect reporting practice as well as safety. Not for
+  clinical decision-making.
+attribution: >
+  Contains information from Health Canada's Canada Vigilance Adverse Reaction Online Database,
+  licensed under the Open Government Licence – Canada.
+data_as_of_sql: select max(extract_date) as as_of from dim_cv_extract
+
+sources:
+  - id: canada_vigilance
+    name: Canada Vigilance Adverse Reaction Online Database (data extract)
+    url: https://open.canada.ca/data/en/dataset/9cbaef00-b52c-4a70-9fed-d9aa8263ab74
+    licence: Open Government Licence – Canada
+    refresh: Quarterly upstream (with a multi-month lag); checked daily via conditional download
+  - id: health_product_shortages
+    name: Health Product Shortages Canada
+    url: https://healthproductshortages.ca
+    licence: Site terms of use
+    refresh: Continuous upstream; manual export or authenticated API
+    automated: false
+    notes: Requires a verified account; cloud runners are blocked by a bot challenge.
+
+ingest:
+  cv_extract_url: https://open.canada.ca/data/dataset/9cbaef00-b52c-4a70-9fed-d9aa8263ab74/resource/2e736909-ef1f-4d60-bfb6-f15b3be3b1fa/download/extract_extrait.zip
+  hps_api_base: https://healthproductshortages.ca/api/v1
+  hps_page_size: 1000
+
+dbt_selector: path:models/drug_shortages
+
+kpis:
+  - id: reports_last_month
+    label: Reports (latest month)
+    format: int
+    delta_format: pct
+    delta_label: vs same month last year
+    help: Adverse reaction reports received in the latest complete month of the extract.
+    sql: |
+      with m as (select * from agg_reports_monthly),
+      last as (select max(month) as month from m)
+      select cur.n_reports as value,
+             100.0 * (cur.n_reports - prev.n_reports) / prev.n_reports as delta,
+             strftime(cur.month, '%b %Y') as as_of
+      from m cur join last on cur.month = last.month
+      left join m prev on prev.month = cur.month - interval 1 year
+  - id: pct_serious_12m
+    label: Serious reports (trailing 12 mo)
+    format: pct
+    delta_format: pp
+    delta_label: vs prior 12 months
+    help: Share of reports classed as serious over the latest 12 months.
+    sql: |
+      with last as (select max(month) as m from agg_reports_monthly),
+      cur as (select sum(n_serious) * 100.0 / sum(n_reports) as v from agg_reports_monthly, last
+              where month > m - interval 12 month),
+      prev as (select sum(n_serious) * 100.0 / sum(n_reports) as v from agg_reports_monthly, last
+               where month <= m - interval 12 month and month > m - interval 24 month)
+      select cur.v as value, cur.v - prev.v as delta from cur, prev
+  - id: fatal_last_month
+    label: Fatal-outcome reports (latest month)
+    format: int
+    delta_format: pct
+    delta_label: vs same month last year
+    sql: |
+      with m as (select * from agg_reports_monthly),
+      last as (select max(month) as month from m)
+      select cur.n_fatal as value,
+             100.0 * (cur.n_fatal - prev.n_fatal) / nullif(prev.n_fatal, 0) as delta
+      from m cur join last on cur.month = last.month
+      left join m prev on prev.month = cur.month - interval 1 year
+  - id: top_ingredient_12m
+    label: Most-reported suspect ingredient (12 mo)
+    format: text
+    sql: |
+      with last as (select max(month) as m from agg_ingredient_monthly)
+      select active_ingredient || ' (' || sum(n_reports) || ')' as value
+      from agg_ingredient_monthly, last
+      where month > m - interval 12 month
+      group by active_ingredient order by sum(n_reports) desc limit 1
+  - id: mah_share_12m
+    label: Reports filed by manufacturers (12 mo)
+    format: pct
+    help: Share of reports whose source is the market authorization holder (MAH).
+    sql: |
+      with last as (select max(received_month) as m from fct_adverse_reports)
+      select 100.0 * count(*) filter (where report_source = 'MAH') / count(*) as value
+      from fct_adverse_reports, last where received_month > m - interval 12 month
+  - id: hcp_share_12m
+    label: Reports from health professionals (12 mo)
+    format: pct
+    help: Physicians, pharmacists, nurses, dentists and other health professionals.
+    sql: |
+      with last as (select max(received_month) as m from fct_adverse_reports)
+      select 100.0 * count(*) filter (where reporter_type in
+               ('Physician', 'Pharmacist', 'Other health professional', 'Nurse', 'Dentist'))
+             / count(*) as value
+      from fct_adverse_reports, last where received_month > m - interval 12 month
+  - id: active_shortages
+    label: Active / anticipated shortages
+    format: int
+    optional: true
+    help: Requires shortage data (see the domain README).
+    sql: select count(*) filter (where is_active) as value from fct_shortage_reports having count(*) > 0
+  - id: median_shortage_days
+    label: Median resolved shortage duration (days)
+    format: int
+    optional: true
+    sql: |
+      select median(duration_days) as value from fct_shortage_reports
+      where report_type = 'Shortage' and duration_days is not null having count(*) > 0
+
+charts:
+  - id: monthly_reports
+    title: Adverse reaction reports per month
+    kind: line
+    x: month
+    y: reports
+    color: measure
+    sql: |
+      select month, 'All reports' as measure, n_reports as reports from agg_reports_monthly
+      union all
+      select month, 'Serious', n_serious from agg_reports_monthly
+      union all
+      select month, 'Fatal outcome', n_fatal from agg_reports_monthly
+      order by month
+  - id: top_soc_12m
+    title: Reports by body system (system organ class), trailing 12 months
+    kind: barh
+    x: reports
+    y: system_organ_class
+    sql: |
+      with last as (select max(month) as m from agg_soc_monthly)
+      select system_organ_class, sum(n_reports) as reports from agg_soc_monthly, last
+      where month > m - interval 12 month group by 1 order by 2 desc limit 12
+  - id: top_ingredients_12m
+    title: Most-reported suspect active ingredients, trailing 12 months
+    kind: barh
+    x: reports
+    y: active_ingredient
+    sql: |
+      with last as (select max(month) as m from agg_ingredient_monthly)
+      select active_ingredient, sum(n_reports) as reports from agg_ingredient_monthly, last
+      where month > m - interval 12 month group by 1 order by 2 desc limit 12
+  - id: reporter_mix
+    title: Who reports? Report source by year
+    kind: bar
+    x: year
+    y: reports
+    color: report_source
+    sql: |
+      select cast(year(received_month) as varchar) as year, report_source, count(*) as reports
+      from fct_adverse_reports group by all order by 1
+  - id: shortages_monthly
+    title: New shortage and discontinuation reports per month
+    kind: bar
+    x: month
+    y: n_new_reports
+    color: report_type
+    optional: true
+    sql: select month, report_type, n_new_reports from agg_shortages_monthly order by month
+
+explore:
+  table: fct_adverse_reports
+  date_column: received_month
+  measures: [reports, serious, fatal]
+  dimensions: [report_source, reporter_type, report_type, gender, age_group, outcome]
+  default_measure: reports
+  default_dimension: report_source
+  top_n: 8
+
+forecasting:
+  - id: total_reports
+    label: Total adverse reaction reports per month
+    unit: reports
+    sql: select month as ds, n_reports as y from agg_reports_monthly where month >= date '2014-01-01' order by 1
+  - id: serious_reports
+    label: Serious adverse reaction reports per month
+    unit: reports
+    sql: select month as ds, n_serious as y from agg_reports_monthly where month >= date '2014-01-01' order by 1
+  - id: general_disorders_reports
+    label: Reports in "General disorders and administration site conditions" per month
+    unit: reports
+    sql: |
+      select month as ds, n_reports as y from agg_soc_monthly
+      where system_organ_class = 'General disorders and administration site conditions'
+        and month >= date '2014-01-01' order by 1
+
+anomalies:
+  - id: ingredient_spikes
+    label: Monthly reports for the 20 most-reported suspect ingredients
+    method: stl
+    period: 12
+    threshold: 3.5
+    lookback: 24
+    unit: reports
+    sql: |
+      with top as (
+        select active_ingredient from agg_ingredient_monthly
+        where month >= (select max(month) - interval 36 month from agg_ingredient_monthly)
+        group by 1 order by sum(n_reports) desc limit 20
+      ),
+      grid as (
+        select t.active_ingredient, m.month
+        from top t cross join (select distinct month from agg_reports_monthly
+                               where month >= date '2015-01-01') m
+      )
+      select g.active_ingredient as series_id, g.month as ds, coalesce(a.n_reports, 0) as y
+      from grid g left join agg_ingredient_monthly a
+        on a.active_ingredient = g.active_ingredient and a.month = g.month
+      order by 1, 2
+  - id: total_reports
+    label: Total monthly reports
+    method: stl
+    period: 12
+    threshold: 3.0
+    lookback: 36
+    unit: reports
+    sql: select 'all reports' as series_id, month as ds, n_reports as y from agg_reports_monthly order by 2
+
+nl2sql:
+  tables:
+    - fct_adverse_reports
+    - agg_reports_monthly
+    - agg_soc_monthly
+    - agg_ingredient_monthly
+    - agg_ingredient_reactions_yearly
+    - dim_cv_extract
+    - fct_shortage_reports
+    - agg_shortages_monthly
+    - ml_forecasts
+    - ml_anomalies
+  row_limit: 500
+  timeout_s: 10
+  guidance: |
+    - Dates: months are stored as the first day of the month (DATE). The data ends at
+      dim_cv_extract.extract_date, so "latest"/"last month" means relative to max(month), not today.
+    - Active ingredients are lower case; match with lower() and ILIKE for partial names.
+    - Prefer the agg_* tables for counts over time; use fct_adverse_reports for breakdowns by
+      reporter, source, gender, age group or outcome.
+    - "Serious" = is_serious; "deaths"/"fatal" = is_fatal or n_fatal.
+    - fct_shortage_reports may be empty; say so if a shortage question returns no rows.
+  examples:
+    - question: How many reports were received in 2023?
+      sql: select sum(n_reports) as reports from agg_reports_monthly where year(month) = 2023
+    - question: Which 5 ingredients had the most serious reports in the last 12 months?
+      sql: |
+        select active_ingredient, sum(n_serious) as serious_reports
+        from agg_ingredient_monthly
+        where month > (select max(month) from agg_ingredient_monthly) - interval 12 month
+        group by 1 order by 2 desc limit 5
+
+rag:
+  chunk_chars: 1200
+  chunk_overlap: 200
+  top_k: 4
+
+brief:
+  title: Drug Safety Weekly Brief — Canada
+  kpis: [reports_last_month, pct_serious_12m, fatal_last_month, top_ingredient_12m, hcp_share_12m, active_shortages]
+  charts: [monthly_reports, top_soc_12m]
+  forecast_targets: [total_reports, serious_reports]
+  anomaly_targets: [ingredient_spikes, total_reports]
+  max_anomalies: 8
+
+suggested_questions:
+  - Which 10 active ingredients had the most serious reports in the latest 12 months?
+  - How has the share of serious reports changed by year since 2015?
+  - What are the most common reactions reported for adalimumab in 2024?
+  - Which body systems had the biggest increase in reports in 2024 vs 2023?
+  - What share of reports come from consumers versus physicians?

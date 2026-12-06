@@ -1,0 +1,4 @@
+Report ID,Type,Status,Brand name,Common name,Company name,DIN,ATC code,Reason,Actual start date,Estimated end date,Actual end date,Updated date,Tier 3,Extra column
+SYN-1,Shortage,active_confirmed,SYNTHETIC-A,synthetica,Example Co,00000001,A01AA01,Demand increase,2026-01-05,2026-03-01,,2026-01-10,false,x
+SYN-2,Discontinuation,discontinued,SYNTHETIC-B,syntheticb,Example Co,00000002,,Business decision,2025-11-01,,,2025-11-02,false,y
+SYN-3,Shortage,resolved,SYNTHETIC-C,syntheticc,Other Co,00000003,B01AC06,Manufacturing disruption,2025-06-01,2025-07-01,2025-07-15,2025-07-16,true,z

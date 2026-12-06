@@ -1,0 +1,241 @@
+name: canada_macro
+title: Canadian Macro Monitor
+tagline: Policy rate, inflation, bond yields and the Canadian dollar from the Bank of Canada.
+description: >
+  Bank of Canada Valet series: the policy (overnight target) rate, total and core CPI inflation,
+  Government of Canada 2- and 10-year benchmark yields, and USD/CAD and EUR/CAD exchange rates.
+disclaimer: >
+  Analytical illustration only; not investment advice. Forecasts are statistical baselines, not
+  Bank of Canada projections.
+attribution: >
+  Source: Bank of Canada (Valet API). Reproduced with attribution under the Bank of Canada Terms
+  of Use; no endorsement implied. CPI series are published by Statistics Canada.
+data_as_of_sql: select max(obs_date) as as_of from fct_rates_daily
+
+sources:
+  - id: boc_valet
+    name: Bank of Canada Valet API
+    url: https://www.bankofcanada.ca/valet/docs
+    licence: Bank of Canada Terms of Use (attribution required)
+    refresh: Business daily (FX, yields, policy rate); monthly (CPI)
+
+ingest:
+  valet_base: https://www.bankofcanada.ca/valet
+  start_date: "2010-01-01"
+  series:
+    - {id: V39079, group: policy_rate}
+    - {id: FXUSDCAD, group: fx}
+    - {id: FXEURCAD, group: fx}
+    - {id: BD.CDN.2YR.DQ.YLD, group: bond_yields}
+    - {id: BD.CDN.10YR.DQ.YLD, group: bond_yields}
+    - {id: V41690973, group: inflation}
+    - {id: STATIC_TOTALCPICHANGE, group: inflation}
+    - {id: CPI_TRIM, group: inflation}
+    - {id: CPI_MEDIAN, group: inflation}
+    - {id: CPI_COMMON, group: inflation}
+
+dbt_selector: path:models/canada_macro
+
+kpis:
+  - id: policy_rate
+    label: Policy rate
+    format: rate
+    delta_format: bp
+    delta_label: vs one year ago
+    help: Bank of Canada target for the overnight rate.
+    sql: |
+      with last as (select max(obs_date) as d from fct_rates_daily)
+      select cur.policy_rate as value,
+             (cur.policy_rate - (select policy_rate from fct_rates_daily
+                                 where obs_date <= last.d - interval 1 year
+                                 order by obs_date desc limit 1)) * 100 as delta,
+             strftime(cur.obs_date, '%d %b %Y') as as_of
+      from fct_rates_daily cur join last on cur.obs_date = last.d
+  - id: cpi_yoy
+    label: CPI inflation (y/y)
+    format: rate
+    delta_format: pp
+    delta_label: vs prior month
+    sql: |
+      with m as (select month, cpi_yoy from fct_macro_monthly where cpi_yoy is not null)
+      select cur.cpi_yoy as value, cur.cpi_yoy - prev.cpi_yoy as delta,
+             strftime(cur.month, '%b %Y') as as_of
+      from m cur left join m prev on prev.month = cur.month - interval 1 month
+      where cur.month = (select max(month) from m)
+  - id: cpi_trim
+    label: CPI-trim (core)
+    format: rate
+    delta_format: pp
+    delta_label: vs prior month
+    sql: |
+      with m as (select month, cpi_trim from fct_macro_monthly where cpi_trim is not null)
+      select cur.cpi_trim as value, cur.cpi_trim - prev.cpi_trim as delta
+      from m cur left join m prev on prev.month = cur.month - interval 1 month
+      where cur.month = (select max(month) from m)
+  - id: real_policy_rate
+    label: Real policy rate
+    format: rate
+    help: Policy rate minus total CPI inflation (latest month with both).
+    sql: |
+      select real_policy_rate as value from fct_macro_monthly
+      where real_policy_rate is not null order by month desc limit 1
+  - id: usdcad
+    label: USD/CAD
+    format: fx
+    delta_format: pct
+    delta_label: 30-day change
+    sql: |
+      with d as (select obs_date, usdcad from fct_rates_daily where usdcad is not null),
+      last as (select max(obs_date) as m from d)
+      select cur.usdcad as value,
+             100 * (cur.usdcad / (select usdcad from d, last where obs_date <= last.m - interval 30 day
+                                  order by obs_date desc limit 1) - 1) as delta
+      from d cur join last on cur.obs_date = last.m
+  - id: usdcad_vol_30d
+    label: USD/CAD 30-day volatility (annualised)
+    format: pct
+    sql: |
+      select stddev_samp(usdcad_log_return) * sqrt(252) * 100 as value from fct_rates_daily
+      where obs_date > (select max(obs_date) from fct_rates_daily) - interval 30 day
+  - id: curve_spread
+    label: 10y–2y yield spread
+    format: bp
+    delta_format: bp
+    delta_label: vs 3 months ago
+    help: Negative values mean an inverted yield curve.
+    sql: |
+      with d as (select obs_date, spread_10y_2y_bp from fct_rates_daily where spread_10y_2y_bp is not null),
+      last as (select max(obs_date) as m from d)
+      select cur.spread_10y_2y_bp as value,
+             cur.spread_10y_2y_bp - (select spread_10y_2y_bp from d, last
+                                     where obs_date <= last.m - interval 3 month
+                                     order by obs_date desc limit 1) as delta
+      from d cur join last on cur.obs_date = last.m
+
+charts:
+  - id: inflation_vs_policy
+    title: Inflation vs. the policy rate
+    kind: line
+    x: month
+    y: percent
+    color: measure
+    sql: |
+      unpivot (select month, cpi_yoy as "CPI y/y", cpi_trim as "CPI-trim",
+                      cpi_median as "CPI-median", policy_rate_avg as "Policy rate"
+               from fct_macro_monthly where month >= date '2015-01-01')
+      on "CPI y/y", "CPI-trim", "CPI-median", "Policy rate"
+      into name measure value percent
+      order by month
+  - id: yields_daily
+    title: Government of Canada benchmark yields
+    kind: line
+    x: obs_date
+    y: percent
+    color: tenor
+    sql: |
+      unpivot (select obs_date, yield_2y as "2-year", yield_10y as "10-year"
+               from fct_rates_daily where obs_date >= date '2018-01-01')
+      on "2-year", "10-year" into name tenor value percent order by obs_date
+  - id: usdcad_daily
+    title: USD/CAD (CAD per USD)
+    kind: line
+    x: obs_date
+    y: usdcad
+    sql: select obs_date, usdcad from fct_rates_daily where usdcad is not null and obs_date >= date '2018-01-01'
+  - id: curve_spread_daily
+    title: 10y–2y spread (basis points)
+    kind: area
+    x: obs_date
+    y: spread_10y_2y_bp
+    sql: |
+      select obs_date, spread_10y_2y_bp from fct_rates_daily
+      where spread_10y_2y_bp is not null and obs_date >= date '2018-01-01'
+
+explore:
+  table: fct_observations
+  date_column: obs_date
+  measures: [value]
+  dimensions: [label, series_group]
+  default_measure: value
+  default_dimension: label
+  top_n: 10
+
+forecasting:
+  - id: cpi_yoy
+    label: Total CPI inflation, % y/y
+    unit: "%"
+    sql: select month as ds, cpi_yoy as y from fct_macro_monthly where cpi_yoy is not null and month >= date '2010-01-01' order by 1
+  - id: cpi_trim
+    label: CPI-trim, % y/y
+    unit: "%"
+    sql: select month as ds, cpi_trim as y from fct_macro_monthly where cpi_trim is not null and month >= date '2010-01-01' order by 1
+  - id: usdcad_monthly
+    label: USD/CAD monthly average
+    unit: CAD per USD
+    sql: |
+      select month as ds, usdcad_avg as y from fct_macro_monthly
+      where usdcad_avg is not null and n_fx_days >= 15 and month >= date '2010-01-01' order by 1
+
+anomalies:
+  - id: fx_shocks
+    label: Daily FX moves (log returns)
+    method: robust_z
+    threshold: 4.0
+    lookback: 90
+    min_points: 250
+    unit: log return
+    sql: |
+      select 'USD/CAD' as series_id, obs_date as ds, usdcad_log_return as y from fct_rates_daily
+      where usdcad_log_return is not null
+      union all
+      select 'EUR/CAD', obs_date, eurcad_log_return from fct_rates_daily where eurcad_log_return is not null
+      order by 1, 2
+  - id: inflation_surprises
+    label: Monthly CPI inflation
+    method: stl
+    period: 12
+    threshold: 3.0
+    lookback: 24
+    unit: "%"
+    sql: |
+      select 'CPI y/y' as series_id, month as ds, cpi_yoy as y from fct_macro_monthly
+      where cpi_yoy is not null and month >= date '2010-01-01' order by 2
+
+nl2sql:
+  tables: [fct_rates_daily, fct_macro_monthly, fct_observations, dim_series, ml_forecasts, ml_anomalies]
+  row_limit: 500
+  timeout_s: 10
+  guidance: |
+    - Rates and yields are in percent (2.50 means 2.5%). Spreads are in basis points.
+    - FX is Canadian dollars per unit of foreign currency (USD/CAD 1.40 = 1.40 CAD per USD);
+      a higher USD/CAD means a weaker Canadian dollar.
+    - "Latest" means max(obs_date) or max(month) in the data, not today's date.
+    - Monthly questions about rates/FX: use the *_avg columns in fct_macro_monthly.
+  examples:
+    - question: What was the average USD/CAD rate in 2023?
+      sql: select avg(usdcad) as avg_usdcad from fct_rates_daily where year(obs_date) = 2023
+    - question: When did the policy rate last change?
+      sql: |
+        select obs_date, policy_rate from (
+          select obs_date, policy_rate, lag(policy_rate) over (order by obs_date) as prev
+          from fct_rates_daily) where policy_rate <> prev order by obs_date desc limit 1
+
+rag:
+  chunk_chars: 1200
+  chunk_overlap: 200
+  top_k: 4
+
+brief:
+  title: Canadian Macro Weekly Brief
+  kpis: [policy_rate, cpi_yoy, cpi_trim, real_policy_rate, usdcad, curve_spread]
+  charts: [inflation_vs_policy, usdcad_daily]
+  forecast_targets: [cpi_yoy, usdcad_monthly]
+  anomaly_targets: [fx_shocks, inflation_surprises]
+  max_anomalies: 8
+
+suggested_questions:
+  - When did the Bank of Canada last change its policy rate, and by how much?
+  - What was the average USD/CAD exchange rate in each year since 2020?
+  - In which months since 2022 was CPI inflation above 5%?
+  - How many days was the 10y-2y yield curve inverted in 2023?
+  - What is the highest CPI-trim reading since 2015 and when was it?
