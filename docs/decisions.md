@@ -105,8 +105,8 @@ optional AI summary receives only the fact sheet and is told to copy numbers exa
 fails or returns no bullets, the template is used. The PDF labels which one it is.
 
 ### D17. Published artifacts are committed to git; the generated brief is not
-Committed artifacts (~2 MB of Parquet per domain) make the deploy a plain `git push`, with no
-object storage or secrets. The daily workflow commits only when the content changes. The RAG
+Committed artifacts (~2 MB of Parquet per domain) mean a fresh clone runs the app at once, with
+no downloads, object storage or secrets. The daily workflow commits only when the content changes. The RAG
 index is rebuilt only when the corpus hash changes, and `brief.pdf` (re-dated daily) is
 ignored, with samples kept in `assets/`. *Trade-off:* history grows with each data change.
 Object storage is the production answer (roadmap).
@@ -117,3 +117,10 @@ embedding model. It runs as a non-root user and gives ownership of only the dire
 writes. A recursive `chown` had doubled the image (6.1 → 2.2 GB). uv is installed from PyPI
 rather than a registry image so the build works behind restrictive proxies. Rebuilding data in
 Docker uses the separate `pipeline` compose profile.
+
+### D19. No hosted demo
+The project runs locally (`make app`) or in Docker; it is not hosted. A public app would have to
+manage abuse of the LLM-backed features and cold starts, and its URL would need maintaining.
+The README shows the app through a GIF, screenshots and two sample PDF briefs instead. The app
+stays host-agnostic (it reads only the committed artifacts), so hosting can be added later
+without code changes.

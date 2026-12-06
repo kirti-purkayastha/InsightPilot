@@ -1,7 +1,7 @@
 name: Refresh data
 
 # Daily: pull the latest public data, rebuild models/forecasts/anomalies/briefs, and commit
-# the small published artifacts. The deployed app picks them up on its next restart.
+# the small published artifacts. `git pull` brings them to a local clone.
 on:
   schedule:
     - cron: "17 9 * * *" # 09:17 UTC daily (Valet publishes ~16:30 ET the previous day)

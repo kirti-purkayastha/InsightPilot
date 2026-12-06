@@ -10,7 +10,7 @@ Drug safety and shortages in Canada.
 ## Adding shortage data
 
 The shortage site requires a verified account, and it serves a Cloudflare bot challenge to cloud
-runners (GitHub Actions, Streamlit Cloud). InsightPilot does not try to get around that. Use one
+servers (e.g. GitHub Actions). InsightPilot does not try to get around that. Use one
 of these instead:
 
 **Option A: manual export (simplest)**

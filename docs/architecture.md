@@ -63,4 +63,4 @@ not passed the gate. Every page degrades gracefully:
 `.github/workflows/refresh.yml` runs daily. It runs `make pipeline` for every domain, then the
 test suite against the fresh build, and commits `artifacts/` if anything changed. The ETag
 cache, held in `actions/cache`, avoids re-downloading the Canada Vigilance ZIP when it has not
-changed. Streamlit Cloud redeploys on push.
+changed; `git pull` brings the new build to a local clone.

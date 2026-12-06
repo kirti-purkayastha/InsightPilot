@@ -11,8 +11,6 @@ executive PDF brief. It ships with two real Canadian domains and runs at **$0**.
 ![Coverage 97%](https://img.shields.io/badge/coverage-97%25-brightgreen)
 ![License MIT](https://img.shields.io/badge/license-MIT-lightgrey)
 
-**Live demo:** _add your Streamlit Community Cloud URL here after deploying (see [docs/deploy.md](docs/deploy.md))_
-
 ![InsightPilot tour](assets/demo.gif)
 
 ## What it does
@@ -83,10 +81,11 @@ make app            # dashboard on http://localhost:8501 from the committed data
 make all            # optional: rebuild everything from live sources, then lint + tests
 ```
 
-The app runs straight from the committed artifacts; `make all` re-downloads and rebuilds them
-(it downloads the full Canada Vigilance extract; `make all SAMPLE=1` uses the bundled real samples offline and overwrites `artifacts/`; `git checkout artifacts` restores the published build). Docker:
+The app runs straight from the committed artifacts; `make all` re-downloads the full Canada
+Vigilance extract and rebuilds them. `make all SAMPLE=1` uses the bundled real samples offline
+(it overwrites `artifacts/`; `git checkout artifacts` restores the published build). Docker:
 `docker compose up`. To turn on the AI features, copy `.env.example` to `.env` and add any free
-key, or paste one into the app's sidebar.
+key, or paste one into the app's sidebar. More in [docs/running.md](docs/running.md).
 
 ## Results (real data)
 
@@ -137,7 +136,7 @@ Then run `insightpilot run-all my_domain`. The domain switcher picks it up and n
 - **Reports ≠ incidence.** Adverse-reaction counts describe reporting behaviour, and the app says
   so wherever they appear.
 
-All 18 decisions are in [docs/decisions.md](docs/decisions.md).
+All 19 decisions are in [docs/decisions.md](docs/decisions.md).
 
 ## Limitations
 
@@ -163,7 +162,7 @@ All 18 decisions are in [docs/decisions.md](docs/decisions.md).
 
 [Architecture](docs/architecture.md) · [Data card](docs/data_card.md) ·
 [Model card](docs/model_card.md) · [Decisions](docs/decisions.md) ·
-[Evals](evals/results.md) · [Deploy](docs/deploy.md) · [Demo script](docs/demo_script.md) ·
+[Evals](evals/results.md) · [Running it](docs/running.md) · [Demo script](docs/demo_script.md) ·
 [Interview notes](docs/interview_notes.md) · [Adding a domain](docs/adding_a_domain.md)
 
 Data: Contains information from Health Canada's Canada Vigilance Adverse Reaction Online Database,

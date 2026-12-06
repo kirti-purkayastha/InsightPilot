@@ -52,4 +52,4 @@ model is down."
 
 - **No LLM key or the network is down.** The Data tab shows the no-key message. Show the eval
   results in `evals/results.md` instead, and use the Documents tab (extractive mode).
-- **The app is slow to wake (Streamlit Cloud).** Open `assets/demo.gif` and the sample brief PDFs.
+- **The laptop can't run the app.** Open `assets/demo.gif` and the sample brief PDFs.
