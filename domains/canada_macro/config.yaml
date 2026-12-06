@@ -227,6 +227,40 @@ rag:
   chunk_chars: 1200
   chunk_overlap: 200
   top_k: 4
+  sources:
+    - url: https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/
+      title: Bank of Canada — Policy interest rate
+      publisher: Bank of Canada
+    - url: https://www.bankofcanada.ca/2025/06/understanding-policy-interest-rate/
+      title: Understanding the policy interest rate
+      publisher: Bank of Canada
+    - url: https://www.bankofcanada.ca/rates/indicators/inflation-dashboard/
+      title: Bank of Canada — Inflation dashboard and measures of core inflation
+      publisher: Bank of Canada
+    - url: https://www.bankofcanada.ca/2026/11/canadas-monetary-policy-framework-a-trusted-anchor-in-uncertain-waters/
+      title: "Canada's monetary policy framework: a trusted anchor in uncertain waters (speech, Nov 2026)"
+      publisher: Bank of Canada
+    - url: https://www.bankofcanada.ca/2026/01/fad-press-release-2026-01-28/
+      title: Bank of Canada rate announcement — January 28, 2026
+      publisher: Bank of Canada
+    - url: https://www.bankofcanada.ca/2026/03/fad-press-release-2026-03-18/
+      title: Bank of Canada rate announcement — March 18, 2026
+      publisher: Bank of Canada
+    - url: https://www.bankofcanada.ca/2026/04/fad-press-release-2026-04-29/
+      title: Bank of Canada rate announcement — April 29, 2026
+      publisher: Bank of Canada
+    - url: https://www.bankofcanada.ca/2026/06/fad-press-release-2026-06-10/
+      title: Bank of Canada rate announcement — June 10, 2026
+      publisher: Bank of Canada
+    - url: https://www.bankofcanada.ca/2026/07/fad-press-release-2026-07-15/
+      title: Bank of Canada rate announcement — July 15, 2026
+      publisher: Bank of Canada
+    - url: https://www.bankofcanada.ca/2026/09/fad-press-release-2026-09-02/
+      title: Bank of Canada rate announcement — September 2, 2026
+      publisher: Bank of Canada
+    - url: https://www.bankofcanada.ca/2026/10/fad-press-release-2026-10-28/
+      title: Bank of Canada rate announcement — October 28, 2026
+      publisher: Bank of Canada
 
 brief:
   title: Canadian Macro Weekly Brief

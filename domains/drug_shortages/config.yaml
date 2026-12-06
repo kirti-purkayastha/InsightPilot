@@ -271,6 +271,26 @@ rag:
   chunk_chars: 1200
   chunk_overlap: 200
   top_k: 4
+  sources:
+    - url: https://laws-lois.justice.gc.ca/eng/regulations/C.R.C.,_c._870/FullText.html
+      title: Food and Drug Regulations — Shortages of Drugs and Discontinuation of Sale (C.01.014.7 ff.)
+      publisher: Justice Laws Website (Government of Canada)
+      start_marker: "#### Shortages of Drugs and Interruption and Discontinuation of Sale of Drugs"
+      end_marker: "#### Tablet Disintegration Times"
+    - url: https://laws-lois.justice.gc.ca/eng/regulations/C.R.C.,_c._870/FullText.html
+      title: Food and Drug Regulations — Serious Adverse Drug Reaction Reporting by Manufacturers
+      publisher: Justice Laws Website (Government of Canada)
+      start_marker: "#### Serious Adverse Drug Reaction Reporting — Manufacturers"
+      end_marker: "#### Provision of Information Under Section 21.8 of Act"
+    - url: https://health-products.canada.ca/api/documentation/cvp-documentation-en.html
+      title: Canada Vigilance (CVP) API Guide
+      publisher: Health Canada
+    - url: https://health-products.canada.ca/api/documentation/dpd-documentation-en.html
+      title: Drug Product Database (DPD) API Guide
+      publisher: Health Canada
+    - url: https://open.canada.ca/data/en/dataset/9cbaef00-b52c-4a70-9fed-d9aa8263ab74
+      title: Canada Vigilance Adverse Reaction Online Database — Open Government dataset record
+      publisher: Health Canada via Open Government Portal
 
 brief:
   title: Drug Safety Weekly Brief — Canada

@@ -1,0 +1,7 @@
+{
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "dim": 384,
+  "documents": 11,
+  "chunks": 66,
+  "corpus_sha256": "a49074b515dce7cb"
+}

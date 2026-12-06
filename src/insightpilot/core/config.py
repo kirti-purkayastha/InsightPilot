@@ -114,12 +114,23 @@ class Nl2SqlSpec(_Model):
     examples: list[dict[str, str]] = Field(default_factory=list)
 
 
+class DocSource(_Model):
+    """A public page fetched into the retrieval corpus."""
+
+    url: str
+    title: str
+    publisher: str
+    start_marker: str | None = None
+    end_marker: str | None = None
+
+
 class RagSpec(_Model):
     """Retrieval settings for the domain document corpus."""
 
     chunk_chars: int = 1200
     chunk_overlap: int = 200
     top_k: int = 4
+    sources: list[DocSource] = Field(default_factory=list)
 
 
 class BriefSpec(_Model):
