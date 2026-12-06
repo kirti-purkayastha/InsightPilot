@@ -14,6 +14,8 @@ SAMPLE = typer.Option(False, "--sample", help="Use the small real-data sample sh
 RECORDED = typer.Option(None, help="JSON of recorded replies keyed by prompt hash (no live LLM).")
 LABEL = typer.Option(None, help="Name of the model/provider in the report.")
 MAX_REPAIRS = typer.Option(1, help="Self-repair attempts after a failed query.")
+OUT = typer.Option(None, help="Output PDF path (default artifacts/<domain>/brief.pdf).")
+AI_FLAG = typer.Option(False, "--ai", help="Let the configured LLM write the summary bullets.")
 DOCS_FLAG = typer.Option(False, "--docs", help="Ask the document library instead of the data.")
 
 
@@ -181,6 +183,23 @@ def eval_cmd(
     typer.echo(f"  updated {root / 'results.md'}")
 
 
+@app.command()
+def brief(
+    domain: str,
+    out: Path | None = OUT,
+    ai: bool = AI_FLAG,
+) -> None:
+    """Build the executive brief PDF for DOMAIN (template summary unless --ai)."""
+    from insightpilot.brief.render import build_brief
+    from insightpilot.llm.client import LLMClient
+    from insightpilot.ui.service import DomainService
+
+    dom = get_domain(domain)
+    target = out or dom.paths.root / "artifacts" / domain / "brief.pdf"
+    pdf = build_brief(DomainService(dom), LLMClient.from_env() if ai else None, target)
+    typer.echo(f"  wrote {target} ({len(pdf) / 1024:.0f} KB)")
+
+
 @app.command("run-all")
 def run_all(domain: str, sample: bool = SAMPLE) -> None:
     """ingest -> transform -> train -> export -> index -> brief for DOMAIN."""
@@ -189,6 +208,7 @@ def run_all(domain: str, sample: bool = SAMPLE) -> None:
     train(domain)
     export(domain)
     index(domain)
+    brief(domain, out=None, ai=False)
 
 
 if __name__ == "__main__":

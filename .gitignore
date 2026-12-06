@@ -20,3 +20,4 @@ dbt/dbt_packages/
 logs/
 .cache/
 dbt/.user.yml
+artifacts/*/brief.pdf

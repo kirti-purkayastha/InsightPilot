@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ f.title }}</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 16mm 14mm;
+          @bottom-left { content: "{{ f.title }} · data as of {{ f.data_as_of }}"; font-size: 7.5pt; color: #666; }
+          @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 7.5pt; color: #666; } }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9.5pt; color: #191919; line-height: 1.4; }
+  header { border-bottom: 2px solid #257de0; padding-bottom: 6px; margin-bottom: 10px; }
+  h1 { font-size: 17pt; margin: 0; }
+  .sub { color: #666; font-size: 9pt; margin-top: 2px; }
+  h2 { font-size: 11pt; margin: 14px 0 6px; color: #191919; border-bottom: 1px solid #e6e6e6; padding-bottom: 2px; }
+  .kpis { display: flex; flex-wrap: wrap; gap: 6px; }
+  .kpi { flex: 1 1 30%; border: 1px solid #e6e6e6; border-radius: 6px; padding: 6px 8px; }
+  .kpi .label { font-size: 7.5pt; color: #666; text-transform: uppercase; letter-spacing: .02em; }
+  .kpi .value { font-size: 14pt; font-weight: bold; margin-top: 2px; }
+  .kpi .delta { font-size: 7.5pt; color: #666; }
+  ul.summary { padding-left: 16px; margin: 4px 0; }
+  ul.summary li { margin-bottom: 3px; }
+  .tag { display: inline-block; font-size: 7pt; color: #666; border: 1px solid #e6e6e6; border-radius: 8px; padding: 0 6px; }
+  img.chart { display: block; width: 92%; margin: 6px auto; }
+  .grid2 { display: flex; gap: 8px; } .grid2 > div { flex: 1; }
+  .grid2 img { display: block; width: 100%; }
+  table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+  th { text-align: left; color: #666; font-weight: normal; border-bottom: 1px solid #191919; padding: 3px 4px; }
+  td { border-bottom: 1px solid #e6e6e6; padding: 3px 4px; vertical-align: top; }
+  td.num { text-align: right; white-space: nowrap; }
+  .note { font-size: 7.5pt; color: #666; margin-top: 10px; }
+  .warn { font-weight: bold; color: #191919; }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ f.title }}</h1>
+  <div class="sub">{{ f.subtitle }} · Data as of <strong>{{ f.data_as_of }}</strong> · Generated {{ generated }}</div>
+</header>
+
+<h2>Summary <span class="tag">{{ "AI-written from the computed facts" if summary_source == "ai" else "Generated from the computed facts" }}</span></h2>
+<ul class="summary">
+{% for b in bullets %}  <li>{{ b | safe }}</li>
+{% endfor %}</ul>
+
+<h2>Key indicators</h2>
+<div class="kpis">
+{% for k in f.kpis %}  <div class="kpi">
+    <div class="label">{{ k.spec.label }}{% if k.as_of %} · {{ k.as_of }}{% endif %}</div>
+    <div class="value">{{ k.value }}</div>
+    {% if k.delta %}<div class="delta">{{ k.delta }} {{ k.spec.delta_label }}</div>{% endif %}
+  </div>
+{% endfor %}</div>
+
+{% for c in charts %}<img class="chart" src="{{ c }}" alt="chart">
+{% endfor %}
+
+{% if f.forecasts %}
+<h2>Forecasts</h2>
+<div class="grid2">
+{% for c in forecast_charts %}<div><img src="{{ c }}" alt="forecast"></div>
+{% endfor %}</div>
+<table>
+  <tr><th>Series</th><th>Last actual</th><th>Next period</th><th>80% interval</th><th>Model</th><th class="num">Backtest MAE (vs naive)</th></tr>
+{% for x in f.forecasts %}  <tr>
+    <td>{{ x.label }}</td><td>{{ x.last_actual }} ({{ x.last_ds }})</td>
+    <td>{{ x.next_value }} ({{ x.next_ds }})</td><td>{{ x.lo80 }} – {{ x.hi80 }}</td>
+    <td>{{ x.model }}{% if x.baseline_won %} <span class="warn">(baseline)</span>{% endif %}</td>
+    <td class="num">{{ "%.4g"|format(x.mae) }} ({{ "%.4g"|format(x.baseline_mae) }})</td>
+  </tr>
+{% endfor %}</table>
+{% endif %}
+
+<h2>Recent anomalies</h2>
+{% if f.anomalies.empty %}<p>No recent anomalies were flagged.</p>{% else %}
+<table>
+  <tr><th>Series</th><th>Period</th><th class="num">Observed</th><th class="num">Expected</th><th>What happened</th></tr>
+{% for _, a in f.anomalies.iterrows() %}  <tr>
+    <td>{{ a.series_id }}</td><td>{{ a.ds.strftime("%b %Y") if a.ds.__class__.__name__ != "str" else a.ds }}</td>
+    <td class="num">{{ "{:,.4g}".format(a.y) }}</td><td class="num">{{ "{:,.4g}".format(a.expected) }}</td>
+    <td>{{ a.explanation }}</td>
+  </tr>
+{% endfor %}</table>
+{% endif %}
+
+<p class="note">{{ f.disclaimer }}<br>{{ f.attribution }}<br>
+Method: forecasts are selected by rolling-origin backtest against a seasonal-naive baseline;
+anomalies are STL / robust z-score residuals. Built with InsightPilot.</p>
+</body>
+</html>
