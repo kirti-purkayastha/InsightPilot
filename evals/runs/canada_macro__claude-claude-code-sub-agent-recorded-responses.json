@@ -1,0 +1,390 @@
+{
+  "domain": "canada_macro",
+  "label": "Claude (Claude Code sub-agent, recorded responses)",
+  "nl2sql": {
+    "domain": "canada_macro",
+    "label": "Claude (Claude Code sub-agent, recorded responses)",
+    "n": 28,
+    "accuracy": 0.9643,
+    "counts": {
+      "correct": 27,
+      "wrong": 1
+    },
+    "results": [
+      {
+        "id": "cm01",
+        "category": "lookup",
+        "question": "What is the latest Bank of Canada policy rate in the data?",
+        "status": "correct",
+        "predicted_sql": "select obs_date, policy_rate from fct_rates_daily where policy_rate is not null order by obs_date desc limit 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002856836999967527
+      },
+      {
+        "id": "cm02",
+        "category": "lookup",
+        "question": "What was total CPI inflation (year over year) in the latest month available?",
+        "status": "correct",
+        "predicted_sql": "select month, cpi_yoy from fct_macro_monthly where cpi_yoy is not null order by month desc limit 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002505120000023453
+      },
+      {
+        "id": "cm03",
+        "category": "aggregate",
+        "question": "What was the highest total CPI inflation rate since 2010, and in which month?",
+        "status": "correct",
+        "predicted_sql": "select month, cpi_yoy from fct_macro_monthly where cpi_yoy is not null order by cpi_yoy desc limit 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.003185136000070088
+      },
+      {
+        "id": "cm04",
+        "category": "aggregate",
+        "question": "What was the average USD/CAD exchange rate in 2024? Round to 4 decimals.",
+        "status": "correct",
+        "predicted_sql": "select round(avg(usdcad), 4) as avg_usdcad from fct_rates_daily where year(obs_date) = 2024",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004248079000035432
+      },
+      {
+        "id": "cm05",
+        "category": "aggregate",
+        "question": "What was the highest policy rate since 2010?",
+        "status": "correct",
+        "predicted_sql": "select max(policy_rate) as max_policy_rate from fct_rates_daily",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0017052489999969112
+      },
+      {
+        "id": "cm06",
+        "category": "lookup",
+        "question": "On which date did USD/CAD reach its highest daily value since 2010?",
+        "status": "correct",
+        "predicted_sql": "select obs_date, usdcad from fct_rates_daily where usdcad is not null order by usdcad desc limit 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0029734890000554515
+      },
+      {
+        "id": "cm07",
+        "category": "time_series",
+        "question": "Show total CPI inflation for each month of 2023, in date order.",
+        "status": "correct",
+        "predicted_sql": "select month, cpi_yoy from fct_macro_monthly where year(month) = 2023 order by month",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0042404890000398154
+      },
+      {
+        "id": "cm08",
+        "category": "filter",
+        "question": "How many business days in 2023 had an inverted yield curve (10-year below 2-year)?",
+        "status": "correct",
+        "predicted_sql": "select count(*) as inverted_days from fct_rates_daily where year(obs_date) = 2023 and yield_10y < yield_2y",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004143054999985907
+      },
+      {
+        "id": "cm09",
+        "category": "aggregate",
+        "question": "What was the average 10-year minus 2-year spread in basis points in 2024? Round to 1 decimal.",
+        "status": "correct",
+        "predicted_sql": "select round(avg(spread_10y_2y_bp), 1) as avg_spread_bp from fct_rates_daily where year(obs_date) = 2024",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004130814999939503
+      },
+      {
+        "id": "cm10",
+        "category": "time_series",
+        "question": "Show the annual average policy rate for each year from 2015 to 2025, rounded to 2 decimals.",
+        "status": "correct",
+        "predicted_sql": "select year(obs_date) as year, round(avg(policy_rate), 2) as avg_policy_rate\nfrom fct_rates_daily\nwhere year(obs_date) between 2015 and 2025\ngroup by 1 order by 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0029354860000694316
+      },
+      {
+        "id": "cm11",
+        "category": "filter",
+        "question": "In which months since 2010 was total CPI inflation above 6%?",
+        "status": "correct",
+        "predicted_sql": "select month, cpi_yoy from fct_macro_monthly where cpi_yoy > 6 order by month",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002259284000047046
+      },
+      {
+        "id": "cm12",
+        "category": "aggregate",
+        "question": "How many distinct policy rate levels were in effect during 2024?",
+        "status": "correct",
+        "predicted_sql": "select count(distinct policy_rate) as n_levels from fct_rates_daily where year(obs_date) = 2024",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004118812000001526
+      },
+      {
+        "id": "cm13",
+        "category": "lookup",
+        "question": "What was the real policy rate (policy rate minus CPI inflation) in December 2024?",
+        "status": "correct",
+        "predicted_sql": "select month, real_policy_rate from fct_macro_monthly where month = date '2024-12-01'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002203634000011334
+      },
+      {
+        "id": "cm14",
+        "category": "ranking",
+        "question": "Which 3 months had the lowest real policy rate since 2010?",
+        "status": "correct",
+        "predicted_sql": "select month, real_policy_rate from fct_macro_monthly where real_policy_rate is not null order by real_policy_rate asc limit 3",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0027652329999909853
+      },
+      {
+        "id": "cm15",
+        "category": "aggregate",
+        "question": "What was the average CPI-trim core inflation in 2023? Round to 2 decimals.",
+        "status": "correct",
+        "predicted_sql": "select round(avg(cpi_trim), 2) as avg_cpi_trim from fct_macro_monthly where year(month) = 2023",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0041502999999920576
+      },
+      {
+        "id": "cm16",
+        "category": "comparison",
+        "question": "In December 2023, which was higher, CPI-trim or CPI-median, and what were their values?",
+        "status": "correct",
+        "predicted_sql": "select cpi_trim, cpi_median,\n  case when cpi_trim > cpi_median then 'CPI-trim' when cpi_median > cpi_trim then 'CPI-median' else 'equal' end as higher\nfrom fct_macro_monthly where month = date '2023-12-01'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0025689970000257745
+      },
+      {
+        "id": "cm17",
+        "category": "lookup",
+        "question": "What was the 2-year Government of Canada bond yield on the latest date available?",
+        "status": "correct",
+        "predicted_sql": "select obs_date, yield_2y from fct_rates_daily where yield_2y is not null order by obs_date desc limit 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002390344999980698
+      },
+      {
+        "id": "cm18",
+        "category": "aggregate",
+        "question": "What was the highest 10-year bond yield recorded in 2023?",
+        "status": "correct",
+        "predicted_sql": "select max(yield_10y) as max_yield_10y from fct_rates_daily where year(obs_date) = 2023",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.003918973000054393
+      },
+      {
+        "id": "cm19",
+        "category": "aggregate",
+        "question": "What was the lowest EUR/CAD rate in 2022?",
+        "status": "correct",
+        "predicted_sql": "select min(eurcad) as min_eurcad from fct_rates_daily where year(obs_date) = 2022",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.003983869000080631
+      },
+      {
+        "id": "cm20",
+        "category": "lookup",
+        "question": "What is the unit of the total CPI index series?",
+        "status": "correct",
+        "predicted_sql": "select unit from dim_series where label = 'Total CPI'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.001890945000013744
+      },
+      {
+        "id": "cm21",
+        "category": "aggregate",
+        "question": "How many series does the dataset contain?",
+        "status": "correct",
+        "predicted_sql": "select count(*) as n_series from dim_series",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.001818853000031595
+      },
+      {
+        "id": "cm22",
+        "category": "aggregate",
+        "question": "How many daily observations of USD/CAD are there in 2024?",
+        "status": "correct",
+        "predicted_sql": "select count(usdcad) as n_obs from fct_rates_daily where year(obs_date) = 2024",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.003953818000013598
+      },
+      {
+        "id": "cm23",
+        "category": "forecast",
+        "question": "Show the CPI inflation forecast (target cpi_yoy) with its 95% interval in date order.",
+        "status": "correct",
+        "predicted_sql": "select ds as month, yhat as forecast, lo95, hi95 from ml_forecasts where target_id = 'cpi_yoy' order by ds",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002412702000015088
+      },
+      {
+        "id": "cm24",
+        "category": "forecast",
+        "question": "Which model produces the USD/CAD monthly forecast?",
+        "status": "correct",
+        "predicted_sql": "select distinct model from ml_forecasts where target_id = 'usdcad_monthly'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0021301850000554623
+      },
+      {
+        "id": "cm25",
+        "category": "anomaly",
+        "question": "How many FX shock anomalies have been flagged?",
+        "status": "correct",
+        "predicted_sql": "select count(*) as n_anomalies from ml_anomalies where target_id = 'fx_shocks'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0020268629999691257
+      },
+      {
+        "id": "cm26",
+        "category": "anomaly",
+        "question": "List the 3 largest FX shocks by score, with the series and date.",
+        "status": "wrong",
+        "predicted_sql": "select series_id, ds as date, score from ml_anomalies where target_id = 'fx_shocks' order by abs(score) desc limit 3",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0031325619999051924
+      },
+      {
+        "id": "cm27",
+        "category": "time_series",
+        "question": "Show the monthly average USD/CAD for 2025, rounded to 4 decimals, in date order.",
+        "status": "correct",
+        "predicted_sql": "select month, round(usdcad_avg, 4) as usdcad_avg from fct_macro_monthly where year(month) = 2025 order by month",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004444021000040266
+      },
+      {
+        "id": "cm28",
+        "category": "comparison",
+        "question": "By how many percentage points did the policy rate change between the first and last business day of 2025?",
+        "status": "correct",
+        "predicted_sql": "with d as (\n  select obs_date, policy_rate from fct_rates_daily\n  where year(obs_date) = 2025 and policy_rate is not null\n)\nselect (select policy_rate from d order by obs_date desc limit 1)\n     - (select policy_rate from d order by obs_date asc limit 1) as change_pp",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0052946380000093995
+      }
+    ]
+  },
+  "retrieval": {
+    "n": 10,
+    "k": 4,
+    "hit_at_1": 0.6,
+    "hit_at_k": 1.0,
+    "mrr": 0.7833333333333333,
+    "results": [
+      {
+        "id": "mr01",
+        "question": "What did the Bank of Canada decide at its October 2026 rate announcement?",
+        "expected": [
+          "bank-of-canada-rate-announcement-october-28-2026"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "mr02",
+        "question": "What is the Bank of Canada's inflation target?",
+        "expected": [
+          "bank-of-canada-inflation-dashboard-and-measures-of-core-inflation",
+          "understanding-the-policy-interest-rate",
+          "canada-s-monetary-policy-framework-a-trusted-anchor-in-uncertain-waters-speech-n"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "mr03",
+        "question": "What are CPI-trim and CPI-median?",
+        "expected": [
+          "canada-s-monetary-policy-framework-a-trusted-anchor-in-uncertain-waters-speech-n"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "mr04",
+        "question": "How does a change in the policy rate affect the economy and inflation?",
+        "expected": [
+          "understanding-the-policy-interest-rate",
+          "bank-of-canada-policy-interest-rate"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "mr05",
+        "question": "What was the policy rate decision in July 2026?",
+        "expected": [
+          "bank-of-canada-rate-announcement-july-15-2026"
+        ],
+        "rank": 2
+      },
+      {
+        "id": "mr06",
+        "question": "What did the June 10, 2026 announcement say about tariffs and the economy?",
+        "expected": [
+          "bank-of-canada-rate-announcement-june-10-2026"
+        ],
+        "rank": 3
+      },
+      {
+        "id": "mr07",
+        "question": "Why is the monetary policy framework renewed every five years?",
+        "expected": [
+          "canada-s-monetary-policy-framework-a-trusted-anchor-in-uncertain-waters-speech-n"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "mr08",
+        "question": "What is the target for the overnight rate?",
+        "expected": [
+          "bank-of-canada-policy-interest-rate",
+          "understanding-the-policy-interest-rate"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "mr09",
+        "question": "What did the Bank say in January 2026 about the outlook for growth?",
+        "expected": [
+          "bank-of-canada-rate-announcement-january-28-2026"
+        ],
+        "rank": 2
+      },
+      {
+        "id": "mr10",
+        "question": "When is the next rate announcement after September 2, 2026?",
+        "expected": [
+          "bank-of-canada-rate-announcement-september-2-2026"
+        ],
+        "rank": 2
+      }
+    ]
+  },
+  "saved_at": "2026-12-06 09:34 UTC"
+}

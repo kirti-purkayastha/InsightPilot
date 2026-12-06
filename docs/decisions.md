@@ -55,3 +55,41 @@ dress up a random walk as a model. Ties (6 significant digits) go to the simples
 `fct_adverse_reports` (824k rows) is replaced in the app by `agg_report_profile_monthly`, a
 112k-row cube with the same attributes. Every dashboard breakdown and assistant question that
 counts reports still works; per-report lookups are deliberately unavailable in the app.
+
+### D10. The SQL gate is an AST allowlist, and the database is read-only too
+LLM SQL is parsed with sqlglot. It must be one statement and a query (SELECT/WITH/UNION).
+Tables must be on the domain allowlist, with no schema or catalog prefixes. File, network,
+settings and catalog functions are rejected. A row limit is added by wrapping the query.
+Separately, the app database is opened `read_only` with external access disabled and the
+configuration locked. Either layer alone would stop `DROP TABLE`. Together, a bypass needs
+two independent failures. Queries run on a cursor that a timer interrupts after `timeout_s`.
+
+### D11. Schema context is generated from dbt docs plus a data profile
+The prompt's schema is built from `_schema_docs`, the column descriptions exported from dbt.
+Each column also gets its real value list (low-cardinality text) or its range (dates). That
+makes the model write `report_source = 'MAH'` rather than guess `'Manufacturer'`. Values are
+sorted deterministically so identical questions give identical prompts, which keeps the
+response cache and the recorded-eval hashes stable.
+
+### D12. Evals score execution results, and the Claude baseline is recorded
+Accuracy is result-set equivalence with hand-written gold SQL. Column names, column order and
+extra columns are ignored. Row order is checked only for ranking/time-series questions.
+Numbers match within a relative tolerance of 1e-4. As instructed, until free-tier keys are
+added the models were tested with Claude. A fresh-context Claude Code sub-agent answered the
+exact exported app prompts. It had no access to the gold SQL, the repo or the database. Its
+replies are stored in `evals/recorded/` and scored by the same pipeline. The report labels
+this "recorded responses" and does not present it as a free-tier result. Model identifiers
+are deliberately not pinned in the repo. A gold-SQL "oracle" replay must score 100%, and
+this is enforced in tests so the scorer itself is checked.
+
+### D13. Retrieval is hybrid: embeddings plus a light lexical re-rank
+MiniLM embeddings blur dates and section numbers. The seven 2026 rate announcements are
+near-duplicates that differ mainly by date. So the top 50 vector candidates are re-ranked
+by cosine + 0.3 × the share of question terms (numbers kept) found in the chunk's title,
+heading or text. Macro hit@4 went from 80% to 100%; hit@1 is 60% (documented limitation).
+Two golden retrieval labels were wrong (the expected page did not contain the answer). They
+were corrected after checking the documents. The retriever was not tuned to those labels.
+
+### D14. RAG without an LLM is extractive
+With no key, document questions return the top passages with their citations rather than
+an error. Answers from an LLM keep only the sources they actually cite.

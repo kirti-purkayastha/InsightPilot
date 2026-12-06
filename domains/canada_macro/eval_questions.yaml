@@ -1,0 +1,152 @@
+# Golden questions for the NL2SQL eval. Gold SQL is hand-written and checked against the
+# real data; scoring compares result sets (see src/insightpilot/evals/compare.py).
+questions:
+  - id: cm01
+    category: lookup
+    question: What is the latest Bank of Canada policy rate in the data?
+    sql: |
+      select policy_rate from fct_rates_daily
+      where policy_rate is not null order by obs_date desc limit 1
+  - id: cm02
+    category: lookup
+    question: What was total CPI inflation (year over year) in the latest month available?
+    sql: |
+      select cpi_yoy from fct_macro_monthly
+      where cpi_yoy is not null order by month desc limit 1
+  - id: cm03
+    category: aggregate
+    question: What was the highest total CPI inflation rate since 2010, and in which month?
+    sql: |
+      select month, cpi_yoy from fct_macro_monthly
+      where cpi_yoy is not null order by cpi_yoy desc limit 1
+  - id: cm04
+    category: aggregate
+    question: What was the average USD/CAD exchange rate in 2024? Round to 4 decimals.
+    sql: select round(avg(usdcad), 4) as avg_usdcad from fct_rates_daily where year(obs_date) = 2024
+  - id: cm05
+    category: aggregate
+    question: What was the highest policy rate since 2010?
+    sql: select max(policy_rate) as max_policy_rate from fct_rates_daily
+  - id: cm06
+    category: lookup
+    question: On which date did USD/CAD reach its highest daily value since 2010?
+    sql: select obs_date from fct_rates_daily order by usdcad desc nulls last limit 1
+  - id: cm07
+    category: time_series
+    ordered: true
+    question: Show total CPI inflation for each month of 2023, in date order.
+    sql: |
+      select month, cpi_yoy from fct_macro_monthly
+      where year(month) = 2023 order by month
+  - id: cm08
+    category: filter
+    question: How many business days in 2023 had an inverted yield curve (10-year below 2-year)?
+    sql: |
+      select count(*) as inverted_days from fct_rates_daily
+      where year(obs_date) = 2023 and spread_10y_2y_bp < 0
+  - id: cm09
+    category: aggregate
+    question: What was the average 10-year minus 2-year spread in basis points in 2024? Round to 1 decimal.
+    sql: |
+      select round(avg(spread_10y_2y_bp), 1) as avg_spread_bp from fct_rates_daily
+      where year(obs_date) = 2024
+  - id: cm10
+    category: time_series
+    ordered: true
+    question: Show the annual average policy rate for each year from 2015 to 2025, rounded to 2 decimals.
+    sql: |
+      select year(obs_date) as year, round(avg(policy_rate), 2) as avg_policy_rate
+      from fct_rates_daily where year(obs_date) between 2015 and 2025 group by 1 order by 1
+  - id: cm11
+    category: filter
+    question: In which months since 2010 was total CPI inflation above 6%?
+    sql: select month from fct_macro_monthly where cpi_yoy > 6
+  - id: cm12
+    category: aggregate
+    question: How many distinct policy rate levels were in effect during 2024?
+    sql: |
+      select count(distinct policy_rate) as levels from fct_rates_daily
+      where year(obs_date) = 2024
+  - id: cm13
+    category: lookup
+    question: What was the real policy rate (policy rate minus CPI inflation) in December 2024?
+    sql: select real_policy_rate from fct_macro_monthly where month = date '2024-12-01'
+  - id: cm14
+    category: ranking
+    ordered: true
+    question: Which 3 months had the lowest real policy rate since 2010?
+    sql: |
+      select month, real_policy_rate from fct_macro_monthly
+      where real_policy_rate is not null order by real_policy_rate asc limit 3
+  - id: cm15
+    category: aggregate
+    question: What was the average CPI-trim core inflation in 2023? Round to 2 decimals.
+    sql: |
+      select round(avg(cpi_trim), 2) as avg_cpi_trim from fct_macro_monthly
+      where year(month) = 2023
+  - id: cm16
+    category: comparison
+    question: In December 2023, which was higher, CPI-trim or CPI-median, and what were their values?
+    sql: select cpi_trim, cpi_median from fct_macro_monthly where month = date '2023-12-01'
+  - id: cm17
+    category: lookup
+    question: What was the 2-year Government of Canada bond yield on the latest date available?
+    sql: |
+      select yield_2y from fct_rates_daily where yield_2y is not null
+      order by obs_date desc limit 1
+  - id: cm18
+    category: aggregate
+    question: What was the highest 10-year bond yield recorded in 2023?
+    sql: select max(yield_10y) as max_10y from fct_rates_daily where year(obs_date) = 2023
+  - id: cm19
+    category: aggregate
+    question: What was the lowest EUR/CAD rate in 2022?
+    sql: select min(eurcad) as min_eurcad from fct_rates_daily where year(obs_date) = 2022
+  - id: cm20
+    category: lookup
+    question: What is the unit of the total CPI index series?
+    sql: select unit from dim_series where label = 'Total CPI'
+  - id: cm21
+    category: aggregate
+    question: How many series does the dataset contain?
+    sql: select count(*) as series from dim_series
+  - id: cm22
+    category: aggregate
+    question: How many daily observations of USD/CAD are there in 2024?
+    sql: |
+      select count(*) as observations from fct_observations
+      where series_id = 'FXUSDCAD' and year(obs_date) = 2024
+  - id: cm23
+    category: forecast
+    ordered: true
+    question: Show the CPI inflation forecast (target cpi_yoy) with its 95% interval in date order.
+    sql: |
+      select ds, yhat, lo95, hi95 from ml_forecasts where target_id = 'cpi_yoy' order by ds
+  - id: cm24
+    category: forecast
+    question: Which model produces the USD/CAD monthly forecast?
+    sql: select distinct model from ml_forecasts where target_id = 'usdcad_monthly'
+  - id: cm25
+    category: anomaly
+    question: How many FX shock anomalies have been flagged?
+    sql: select count(*) as fx_shocks from ml_anomalies where target_id = 'fx_shocks'
+  - id: cm26
+    category: anomaly
+    ordered: true
+    question: List the 3 largest FX shocks by score, with the series and date.
+    sql: |
+      select series_id, ds from ml_anomalies where target_id = 'fx_shocks'
+      order by score desc limit 3
+  - id: cm27
+    category: time_series
+    ordered: true
+    question: Show the monthly average USD/CAD for 2025, rounded to 4 decimals, in date order.
+    sql: |
+      select month, round(usdcad_avg, 4) as usdcad_avg from fct_macro_monthly
+      where year(month) = 2025 order by month
+  - id: cm28
+    category: comparison
+    question: By how many percentage points did the policy rate change between the first and last business day of 2025?
+    sql: |
+      select (arg_max(policy_rate, obs_date) - arg_min(policy_rate, obs_date)) as change_pp
+      from fct_rates_daily where year(obs_date) = 2025

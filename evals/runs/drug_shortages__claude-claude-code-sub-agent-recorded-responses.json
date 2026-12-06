@@ -1,0 +1,405 @@
+{
+  "domain": "drug_shortages",
+  "label": "Claude (Claude Code sub-agent, recorded responses)",
+  "nl2sql": {
+    "domain": "drug_shortages",
+    "label": "Claude (Claude Code sub-agent, recorded responses)",
+    "n": 30,
+    "accuracy": 1.0,
+    "counts": {
+      "correct": 30
+    },
+    "results": [
+      {
+        "id": "ds01",
+        "category": "aggregate",
+        "question": "How many adverse reaction reports were received in total in 2023?",
+        "status": "correct",
+        "predicted_sql": "select sum(n_reports) as reports from agg_reports_monthly where year(month) = 2023",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004277761000025748
+      },
+      {
+        "id": "ds02",
+        "category": "aggregate",
+        "question": "How many reports with a fatal outcome were received in 2024?",
+        "status": "correct",
+        "predicted_sql": "select sum(n_fatal) as fatal_reports from agg_reports_monthly where year(month) = 2024",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004016754000076617
+      },
+      {
+        "id": "ds03",
+        "category": "time_series",
+        "question": "Show the number of reports per year from 2015 to 2024, oldest first.",
+        "status": "correct",
+        "predicted_sql": "select year(month) as year, sum(n_reports) as reports\nfrom agg_reports_monthly\nwhere year(month) between 2015 and 2024\ngroup by 1 order by 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002768867999975555
+      },
+      {
+        "id": "ds04",
+        "category": "lookup",
+        "question": "Which month had the highest number of reports, and how many were there?",
+        "status": "correct",
+        "predicted_sql": "select month, n_reports as reports from agg_reports_monthly order by n_reports desc limit 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002700371999935669
+      },
+      {
+        "id": "ds05",
+        "category": "lookup",
+        "question": "What is the latest month covered by the adverse reaction data?",
+        "status": "correct",
+        "predicted_sql": "select max(month) as latest_month from agg_reports_monthly",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0018689959999846906
+      },
+      {
+        "id": "ds06",
+        "category": "ranking",
+        "question": "What were the 5 suspect active ingredients with the most reports in 2024?",
+        "status": "correct",
+        "predicted_sql": "select active_ingredient, sum(n_reports) as reports\nfrom agg_ingredient_monthly\nwhere year(month) = 2024\ngroup by 1 order by 2 desc limit 5",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.005580568000027597
+      },
+      {
+        "id": "ds07",
+        "category": "ranking",
+        "question": "List the top 3 system organ classes by number of serious reports in 2023.",
+        "status": "correct",
+        "predicted_sql": "select system_organ_class, sum(n_serious) as serious_reports\nfrom agg_soc_monthly\nwhere year(month) = 2023\ngroup by 1 order by 2 desc limit 3",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004654196000046795
+      },
+      {
+        "id": "ds08",
+        "category": "ratio",
+        "question": "What percentage of all reports received in 2024 were serious? Round to 1 decimal.",
+        "status": "correct",
+        "predicted_sql": "select round(100.0 * sum(n_serious) / sum(n_reports), 1) as pct_serious\nfrom agg_reports_monthly where year(month) = 2024",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004280440000002272
+      },
+      {
+        "id": "ds09",
+        "category": "breakdown",
+        "question": "How many reports came from each report source in 2024? Sort by count descending.",
+        "status": "correct",
+        "predicted_sql": "select report_source, sum(n_reports) as reports\nfrom agg_report_profile_monthly\nwhere year(month) = 2024\ngroup by 1 order by 2 desc",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004890441999918949
+      },
+      {
+        "id": "ds10",
+        "category": "ratio",
+        "question": "What share of 2024 reports were submitted by market authorization holders (MAH), in percent rounded to 1 decimal?\n",
+        "status": "correct",
+        "predicted_sql": "select round(100.0 * sum(case when report_source = 'MAH' then n_reports else 0 end) / sum(n_reports), 1) as pct_mah\nfrom agg_report_profile_monthly\nwhere year(month) = 2024",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004836862999923142
+      },
+      {
+        "id": "ds11",
+        "category": "breakdown",
+        "question": "How many 2023 reports were there for each gender?",
+        "status": "correct",
+        "predicted_sql": "select gender, sum(n_reports) as reports\nfrom agg_report_profile_monthly\nwhere year(month) = 2023\ngroup by 1 order by 2 desc",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004859942999928535
+      },
+      {
+        "id": "ds12",
+        "category": "breakdown",
+        "question": "How many reports in 2024 involved patients aged 65 or over?",
+        "status": "correct",
+        "predicted_sql": "select sum(n_reports) as reports\nfrom agg_report_profile_monthly\nwhere year(month) = 2024 and age_group = '65+'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0043997320000244144
+      },
+      {
+        "id": "ds13",
+        "category": "breakdown",
+        "question": "How many 2024 reports were submitted by pharmacists?",
+        "status": "correct",
+        "predicted_sql": "select sum(n_reports) as reports\nfrom agg_report_profile_monthly\nwhere year(month) = 2024 and reporter_type = 'Pharmacist'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004309383000077105
+      },
+      {
+        "id": "ds14",
+        "category": "filter",
+        "question": "How many reports named adalimumab as a suspect ingredient in 2023?",
+        "status": "correct",
+        "predicted_sql": "select sum(n_reports) as reports\nfrom agg_ingredient_monthly\nwhere lower(active_ingredient) = 'adalimumab' and year(month) = 2023",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0046519659999830765
+      },
+      {
+        "id": "ds15",
+        "category": "time_series",
+        "question": "Show monthly infliximab reports for 2024 in date order.",
+        "status": "correct",
+        "predicted_sql": "select month, sum(n_reports) as reports\nfrom agg_ingredient_monthly\nwhere lower(active_ingredient) = 'infliximab' and year(month) = 2024\ngroup by 1 order by 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.005332286999987446
+      },
+      {
+        "id": "ds16",
+        "category": "ranking",
+        "question": "What are the 5 most reported reactions (preferred terms) for adalimumab in 2023?",
+        "status": "correct",
+        "predicted_sql": "select preferred_term, sum(n_reports) as reports\nfrom agg_ingredient_reactions_yearly\nwhere lower(active_ingredient) = 'adalimumab' and report_year = 2023\ngroup by 1 order by 2 desc limit 5",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0033730549999972936
+      },
+      {
+        "id": "ds17",
+        "category": "filter",
+        "question": "How many reports of \"Drug ineffective\" were there across all ingredients in 2022?",
+        "status": "correct",
+        "predicted_sql": "select sum(n_reports) as reports\nfrom agg_ingredient_reactions_yearly\nwhere preferred_term = 'Drug ineffective' and report_year = 2022",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0023355749999609543
+      },
+      {
+        "id": "ds18",
+        "category": "aggregate",
+        "question": "How many distinct suspect active ingredients appear in reports from 2024?",
+        "status": "correct",
+        "predicted_sql": "select count(distinct active_ingredient) as n_ingredients\nfrom agg_ingredient_monthly\nwhere year(month) = 2024 and n_reports > 0",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004832404000012502
+      },
+      {
+        "id": "ds19",
+        "category": "comparison",
+        "question": "By how many reports did the 2024 total exceed the 2023 total? (2024 covers January to November only.)\n",
+        "status": "correct",
+        "predicted_sql": "select sum(case when year(month) = 2024 then n_reports else 0 end)\n     - sum(case when year(month) = 2023 then n_reports else 0 end) as difference\nfrom agg_reports_monthly\nwhere year(month) in (2023, 2024)",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0028898429999344444
+      },
+      {
+        "id": "ds20",
+        "category": "lookup",
+        "question": "What is the extract date of the Canada Vigilance data snapshot?",
+        "status": "correct",
+        "predicted_sql": "select extract_date from dim_cv_extract",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0022111959999620012
+      },
+      {
+        "id": "ds21",
+        "category": "forecast",
+        "question": "Show the forecast of total monthly reports with its 80% interval, in date order.",
+        "status": "correct",
+        "predicted_sql": "select ds as month, yhat as forecast, lo80, hi80\nfrom ml_forecasts\nwhere target_id = 'total_reports'\norder by ds",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002348022999967725
+      },
+      {
+        "id": "ds22",
+        "category": "forecast",
+        "question": "Which model was used to forecast serious reports?",
+        "status": "correct",
+        "predicted_sql": "select distinct model from ml_forecasts where target_id = 'serious_reports'",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002088505000074292
+      },
+      {
+        "id": "ds23",
+        "category": "anomaly",
+        "question": "How many anomalies were flagged in total?",
+        "status": "correct",
+        "predicted_sql": "select count(*) as n_anomalies from ml_anomalies",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.001738063999937367
+      },
+      {
+        "id": "ds24",
+        "category": "anomaly",
+        "question": "Which ingredients have had an anomaly flagged as recent?",
+        "status": "correct",
+        "predicted_sql": "select distinct series_id as ingredient\nfrom ml_anomalies\nwhere target_id = 'ingredient_spikes' and is_recent\norder by 1",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.00220284299996365
+      },
+      {
+        "id": "ds25",
+        "category": "anomaly",
+        "question": "List the 3 anomalies with the highest score, with their series, date and value.",
+        "status": "correct",
+        "predicted_sql": "select series_id, ds as date, y as value, score\nfrom ml_anomalies\norder by score desc limit 3",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.002781461999916246
+      },
+      {
+        "id": "ds26",
+        "category": "time_series",
+        "question": "Show the monthly percentage of serious reports for 2024, in date order.",
+        "status": "correct",
+        "predicted_sql": "select month, pct_serious from agg_reports_monthly where year(month) = 2024 order by month",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0042521830000623595
+      },
+      {
+        "id": "ds27",
+        "category": "filter",
+        "question": "In which months of 2023 were more than 7,000 reports received?",
+        "status": "correct",
+        "predicted_sql": "select month, n_reports as reports\nfrom agg_reports_monthly\nwhere year(month) = 2023 and n_reports > 7000\norder by month",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.004214678000039385
+      },
+      {
+        "id": "ds28",
+        "category": "empty_data",
+        "question": "How many drug shortage reports are currently active?",
+        "status": "correct",
+        "predicted_sql": "select count(*) as active_shortages from fct_shortage_reports where is_active",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.0017706700000417186
+      },
+      {
+        "id": "ds29",
+        "category": "aggregate",
+        "question": "What was the average number of reports per month in 2022? Round to the nearest whole number.",
+        "status": "correct",
+        "predicted_sql": "select round(avg(n_reports)) as avg_reports_per_month from agg_reports_monthly where year(month) = 2022",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.003982445000019652
+      },
+      {
+        "id": "ds30",
+        "category": "breakdown",
+        "question": "How many 2024 reports had each outcome? Sort by count descending.",
+        "status": "correct",
+        "predicted_sql": "select outcome, sum(n_reports) as reports\nfrom agg_report_profile_monthly\nwhere year(month) = 2024\ngroup by 1 order by 2 desc",
+        "error": null,
+        "attempts": 1,
+        "latency_s": 0.005021241000008558
+      }
+    ]
+  },
+  "retrieval": {
+    "n": 10,
+    "k": 4,
+    "hit_at_1": 1.0,
+    "hit_at_k": 1.0,
+    "mrr": 1.0,
+    "results": [
+      {
+        "id": "dr01",
+        "question": "How many days does a manufacturer have to report a serious adverse drug reaction to Health Canada?",
+        "expected": [
+          "food-and-drug-regulations-serious-adverse-drug-reaction-reporting-by-manufacture"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "dr02",
+        "question": "When must a manufacturer post information about an anticipated drug shortage?",
+        "expected": [
+          "food-and-drug-regulations-shortages-of-drugs-and-discontinuation-of-sale-c-01-01"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "dr03",
+        "question": "What must be posted when a manufacturer decides to discontinue the sale of a drug?",
+        "expected": [
+          "food-and-drug-regulations-shortages-of-drugs-and-discontinuation-of-sale-c-01-01"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "dr04",
+        "question": "Does a manufacturer have to prepare an annual summary report of adverse drug reactions?",
+        "expected": [
+          "food-and-drug-regulations-serious-adverse-drug-reaction-reporting-by-manufacture"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "dr05",
+        "question": "How do I authenticate to the drug shortages API?",
+        "expected": [
+          "health-product-shortages-canada-public-api-access"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "dr06",
+        "question": "Which API endpoint returns the reactions recorded in a Canada Vigilance adverse reaction report?",
+        "expected": [
+          "canada-vigilance-cvp-api-guide"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "dr07",
+        "question": "How can I look up a drug product by its Drug Identification Number (DIN)?",
+        "expected": [
+          "drug-product-database-dpd-api-guide"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "dr08",
+        "question": "What licence is the Canada Vigilance adverse reaction dataset published under?",
+        "expected": [
+          "canada-vigilance-adverse-reaction-online-database-open-government-dataset-record"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "dr09",
+        "question": "Can the Minister ask a manufacturer for information to assess the risk of a drug shortage?",
+        "expected": [
+          "food-and-drug-regulations-shortages-of-drugs-and-discontinuation-of-sale-c-01-01"
+        ],
+        "rank": 1
+      },
+      {
+        "id": "dr10",
+        "question": "In what format is the Canada Vigilance data extract published?",
+        "expected": [
+          "canada-vigilance-adverse-reaction-online-database-open-government-dataset-record"
+        ],
+        "rank": 1
+      }
+    ]
+  },
+  "saved_at": "2026-12-06 09:33 UTC"
+}

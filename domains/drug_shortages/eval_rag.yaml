@@ -1,0 +1,32 @@
+# Retrieval eval: the expected document must appear among the top-k retrieved passages.
+questions:
+  - id: dr01
+    question: How many days does a manufacturer have to report a serious adverse drug reaction to Health Canada?
+    expected_docs: [food-and-drug-regulations-serious-adverse-drug-reaction-reporting-by-manufacture]
+  - id: dr02
+    question: When must a manufacturer post information about an anticipated drug shortage?
+    expected_docs: [food-and-drug-regulations-shortages-of-drugs-and-discontinuation-of-sale-c-01-01]
+  - id: dr03
+    question: What must be posted when a manufacturer decides to discontinue the sale of a drug?
+    expected_docs: [food-and-drug-regulations-shortages-of-drugs-and-discontinuation-of-sale-c-01-01]
+  - id: dr04
+    question: Does a manufacturer have to prepare an annual summary report of adverse drug reactions?
+    expected_docs: [food-and-drug-regulations-serious-adverse-drug-reaction-reporting-by-manufacture]
+  - id: dr05
+    question: How do I authenticate to the drug shortages API?
+    expected_docs: [health-product-shortages-canada-public-api-access]
+  - id: dr06
+    question: Which API endpoint returns the reactions recorded in a Canada Vigilance adverse reaction report?
+    expected_docs: [canada-vigilance-cvp-api-guide]
+  - id: dr07
+    question: How can I look up a drug product by its Drug Identification Number (DIN)?
+    expected_docs: [drug-product-database-dpd-api-guide]
+  - id: dr08
+    question: What licence is the Canada Vigilance adverse reaction dataset published under?
+    expected_docs: [canada-vigilance-adverse-reaction-online-database-open-government-dataset-record]
+  - id: dr09
+    question: Can the Minister ask a manufacturer for information to assess the risk of a drug shortage?
+    expected_docs: [food-and-drug-regulations-shortages-of-drugs-and-discontinuation-of-sale-c-01-01]
+  - id: dr10
+    question: In what format is the Canada Vigilance data extract published?
+    expected_docs: [canada-vigilance-adverse-reaction-online-database-open-government-dataset-record]

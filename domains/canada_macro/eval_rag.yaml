@@ -1,0 +1,32 @@
+# Retrieval eval: the expected document must appear among the top-k retrieved passages.
+questions:
+  - id: mr01
+    question: What did the Bank of Canada decide at its October 2026 rate announcement?
+    expected_docs: [bank-of-canada-rate-announcement-october-28-2026]
+  - id: mr02
+    question: What is the Bank of Canada's inflation target?
+    expected_docs: [bank-of-canada-inflation-dashboard-and-measures-of-core-inflation, understanding-the-policy-interest-rate, canada-s-monetary-policy-framework-a-trusted-anchor-in-uncertain-waters-speech-n]
+  - id: mr03
+    question: What are CPI-trim and CPI-median?
+    expected_docs: [canada-s-monetary-policy-framework-a-trusted-anchor-in-uncertain-waters-speech-n]
+  - id: mr04
+    question: How does a change in the policy rate affect the economy and inflation?
+    expected_docs: [understanding-the-policy-interest-rate, bank-of-canada-policy-interest-rate]
+  - id: mr05
+    question: What was the policy rate decision in July 2026?
+    expected_docs: [bank-of-canada-rate-announcement-july-15-2026]
+  - id: mr06
+    question: What did the June 10, 2026 announcement say about tariffs and the economy?
+    expected_docs: [bank-of-canada-rate-announcement-june-10-2026]
+  - id: mr07
+    question: Why is the monetary policy framework renewed every five years?
+    expected_docs: [canada-s-monetary-policy-framework-a-trusted-anchor-in-uncertain-waters-speech-n]
+  - id: mr08
+    question: What is the target for the overnight rate?
+    expected_docs: [bank-of-canada-policy-interest-rate, understanding-the-policy-interest-rate]
+  - id: mr09
+    question: What did the Bank say in January 2026 about the outlook for growth?
+    expected_docs: [bank-of-canada-rate-announcement-january-28-2026]
+  - id: mr10
+    question: When is the next rate announcement after September 2, 2026?
+    expected_docs: [bank-of-canada-rate-announcement-september-2-2026]

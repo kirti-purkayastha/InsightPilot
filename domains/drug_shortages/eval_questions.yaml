@@ -1,0 +1,184 @@
+# Golden questions for the NL2SQL eval. Gold SQL is hand-written and checked against the
+# real data; scoring compares result sets (see src/insightpilot/evals/compare.py).
+# ordered: true means row order is part of the answer (rankings, time series).
+questions:
+  - id: ds01
+    category: aggregate
+    question: How many adverse reaction reports were received in total in 2023?
+    sql: select sum(n_reports) as reports from agg_reports_monthly where year(month) = 2023
+  - id: ds02
+    category: aggregate
+    question: How many reports with a fatal outcome were received in 2024?
+    sql: select sum(n_fatal) as fatal_reports from agg_reports_monthly where year(month) = 2024
+  - id: ds03
+    category: time_series
+    ordered: true
+    question: Show the number of reports per year from 2015 to 2024, oldest first.
+    sql: |
+      select year(month) as year, sum(n_reports) as reports
+      from agg_reports_monthly where year(month) between 2015 and 2024
+      group by 1 order by 1
+  - id: ds04
+    category: lookup
+    question: Which month had the highest number of reports, and how many were there?
+    sql: select month, n_reports from agg_reports_monthly order by n_reports desc limit 1
+  - id: ds05
+    category: lookup
+    question: What is the latest month covered by the adverse reaction data?
+    sql: select max(month) as latest_month from agg_reports_monthly
+  - id: ds06
+    category: ranking
+    ordered: true
+    question: What were the 5 suspect active ingredients with the most reports in 2024?
+    sql: |
+      select active_ingredient, sum(n_reports) as reports from agg_ingredient_monthly
+      where year(month) = 2024 group by 1 order by 2 desc limit 5
+  - id: ds07
+    category: ranking
+    ordered: true
+    question: List the top 3 system organ classes by number of serious reports in 2023.
+    sql: |
+      select system_organ_class, sum(n_serious) as serious_reports from agg_soc_monthly
+      where year(month) = 2023 group by 1 order by 2 desc limit 3
+  - id: ds08
+    category: ratio
+    question: What percentage of all reports received in 2024 were serious? Round to 1 decimal.
+    sql: |
+      select round(100.0 * sum(n_serious) / sum(n_reports), 1) as pct_serious
+      from agg_reports_monthly where year(month) = 2024
+  - id: ds09
+    category: breakdown
+    question: How many reports came from each report source in 2024? Sort by count descending.
+    ordered: true
+    sql: |
+      select report_source, sum(n_reports) as reports from agg_report_profile_monthly
+      where year(month) = 2024 group by 1 order by 2 desc
+  - id: ds10
+    category: ratio
+    question: >
+      What share of 2024 reports were submitted by market authorization holders (MAH), in
+      percent rounded to 1 decimal?
+    sql: |
+      select round(100.0 * sum(n_reports) filter (where report_source = 'MAH')
+                   / sum(n_reports), 1) as mah_share_pct
+      from agg_report_profile_monthly where year(month) = 2024
+  - id: ds11
+    category: breakdown
+    question: How many 2023 reports were there for each gender?
+    sql: |
+      select gender, sum(n_reports) as reports from agg_report_profile_monthly
+      where year(month) = 2023 group by 1
+  - id: ds12
+    category: breakdown
+    question: How many reports in 2024 involved patients aged 65 or over?
+    sql: |
+      select sum(n_reports) as reports from agg_report_profile_monthly
+      where year(month) = 2024 and age_group = '65+'
+  - id: ds13
+    category: breakdown
+    question: How many 2024 reports were submitted by pharmacists?
+    sql: |
+      select sum(n_reports) as reports from agg_report_profile_monthly
+      where year(month) = 2024 and reporter_type = 'Pharmacist'
+  - id: ds14
+    category: filter
+    question: How many reports named adalimumab as a suspect ingredient in 2023?
+    sql: |
+      select sum(n_reports) as reports from agg_ingredient_monthly
+      where active_ingredient = 'adalimumab' and year(month) = 2023
+  - id: ds15
+    category: time_series
+    ordered: true
+    question: Show monthly infliximab reports for 2024 in date order.
+    sql: |
+      select month, n_reports from agg_ingredient_monthly
+      where active_ingredient = 'infliximab' and year(month) = 2024 order by month
+  - id: ds16
+    category: ranking
+    ordered: true
+    question: What are the 5 most reported reactions (preferred terms) for adalimumab in 2023?
+    sql: |
+      select preferred_term, n_reports from agg_ingredient_reactions_yearly
+      where active_ingredient = 'adalimumab' and report_year = 2023
+      order by n_reports desc limit 5
+  - id: ds17
+    category: filter
+    question: How many reports of "Drug ineffective" were there across all ingredients in 2022?
+    sql: |
+      select sum(n_reports) as reports from agg_ingredient_reactions_yearly
+      where preferred_term = 'Drug ineffective' and report_year = 2022
+  - id: ds18
+    category: aggregate
+    question: How many distinct suspect active ingredients appear in reports from 2024?
+    sql: |
+      select count(distinct active_ingredient) as ingredients from agg_ingredient_monthly
+      where year(month) = 2024
+  - id: ds19
+    category: comparison
+    question: >
+      By how many reports did the 2024 total exceed the 2023 total? (2024 covers
+      January to November only.)
+    sql: |
+      select sum(n_reports) filter (where year(month) = 2024)
+           - sum(n_reports) filter (where year(month) = 2023) as difference
+      from agg_reports_monthly
+  - id: ds20
+    category: lookup
+    question: What is the extract date of the Canada Vigilance data snapshot?
+    sql: select extract_date from dim_cv_extract
+  - id: ds21
+    category: forecast
+    ordered: true
+    question: Show the forecast of total monthly reports with its 80% interval, in date order.
+    sql: |
+      select ds, yhat, lo80, hi80 from ml_forecasts
+      where target_id = 'total_reports' order by ds
+  - id: ds22
+    category: forecast
+    question: Which model was used to forecast serious reports?
+    sql: select distinct model from ml_forecasts where target_id = 'serious_reports'
+  - id: ds23
+    category: anomaly
+    question: How many anomalies were flagged in total?
+    sql: select count(*) as anomalies from ml_anomalies
+  - id: ds24
+    category: anomaly
+    question: Which ingredients have had an anomaly flagged as recent?
+    sql: |
+      select distinct series_id from ml_anomalies
+      where target_id = 'ingredient_spikes' and is_recent
+  - id: ds25
+    category: anomaly
+    ordered: true
+    question: List the 3 anomalies with the highest score, with their series, date and value.
+    sql: select series_id, ds, y from ml_anomalies order by score desc limit 3
+  - id: ds26
+    category: time_series
+    ordered: true
+    question: Show the monthly percentage of serious reports for 2024, in date order.
+    sql: |
+      select month, pct_serious from agg_reports_monthly
+      where year(month) = 2024 order by month
+  - id: ds27
+    category: filter
+    question: In which months of 2023 were more than 7,000 reports received?
+    sql: |
+      select month from agg_reports_monthly
+      where year(month) = 2023 and n_reports > 7000
+  - id: ds28
+    category: empty_data
+    question: How many drug shortage reports are currently active?
+    sql: select count(*) as active_shortages from fct_shortage_reports where is_active
+  - id: ds29
+    category: aggregate
+    question: What was the average number of reports per month in 2022? Round to the nearest whole number.
+    sql: |
+      select round(avg(n_reports)) as avg_monthly_reports from agg_reports_monthly
+      where year(month) = 2022
+  - id: ds30
+    category: breakdown
+    question: How many 2024 reports had each outcome? Sort by count descending.
+    ordered: true
+    sql: |
+      select outcome, sum(n_reports) as reports from agg_report_profile_monthly
+      where year(month) = 2024 group by 1 order by 2 desc
