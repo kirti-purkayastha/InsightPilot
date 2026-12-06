@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 from insightpilot.core.config import RateTarget, SpcTarget
+from insightpilot.core.periods import infer_freq, period_label
 from insightpilot.stats.rates import (
     holm,
     poisson_ci,
@@ -103,8 +104,19 @@ def test_run_spc_direction_wording_and_short_series() -> None:
     frame = pd.DataFrame({"series_id": "B", "ds": ds, "y": y})
     out = run_spc(_target(higher_is_better=False), frame)
     assert "unfavourable" in out.iloc[-1]["explanation"]
+    assert "Oct–Dec 2022" in out.iloc[-1]["explanation"]
     short = run_spc(_target(), frame.head(5))
     assert short.empty
+
+
+def test_period_labels() -> None:
+    assert infer_freq(pd.Series(pd.date_range("2020-01-01", periods=6, freq="QS"))) == "QS"
+    assert infer_freq(pd.Series(pd.date_range("2020-01-01", periods=6, freq="MS"))) == "MS"
+    assert infer_freq(pd.Series(pd.to_datetime(["2020-01-05"]))) == "D"
+    assert period_label("2024-10-01", "QS") == "Oct–Dec 2024"
+    assert period_label("2024-11-01", "QS") == "Nov 2024–Jan 2025"
+    assert period_label("2024-10-01", "MS") == "Oct 2024"
+    assert period_label("2024-10-07", "D") == "07 Oct 2024"
 
 
 def test_run_spc_requires_columns() -> None:
@@ -197,3 +209,11 @@ def test_rate_inputs_validated_and_empty() -> None:
     empty = RATE_FRAME.assign(population=0)
     assert rate_estimates(_rate_target(), empty).empty
     assert rate_tests(_rate_target(), empty).empty
+
+
+def test_rate_explanations_name_the_subset_when_there_are_several() -> None:
+    two = pd.concat([RATE_FRAME.assign(subset="X"), RATE_FRAME.assign(subset="Y")])
+    tests = rate_tests(_rate_target(), two)
+    assert tests["explanation"].str.contains(r"A \(X\) 2023").any()
+    single = rate_tests(_rate_target(), RATE_FRAME)
+    assert not single["explanation"].str.contains(r"\(All\)").any()

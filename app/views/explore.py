@@ -36,7 +36,7 @@ with friendly_errors("the explorer"):
         value=(max(lo, hi.replace(year=hi.year - 5)), hi),
         format="MMM YYYY",
     )
-    grain = c4.selectbox("Grain", ["month", "quarter", "year"], index=0)
+    grain = c4.selectbox("Grain", ex.grains, index=0)
     filters = {}
     with st.expander("Filters"):
         fcols = st.columns(3)
@@ -47,6 +47,8 @@ with friendly_errors("the explorer"):
     frame = svc.explore(measure, dimension, start, end, grain, filters)
     title = f"{nice(measure)} by {nice(dimension)} per {grain}"
     st.plotly_chart(explore_figure(frame, dimension, measure, title), use_container_width=True)
+    if ex.note:
+        st.caption(ex.note)
     totals = (
         frame.groupby(dimension, as_index=False)[measure]
         .sum()

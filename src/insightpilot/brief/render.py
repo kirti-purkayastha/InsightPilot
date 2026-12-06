@@ -31,6 +31,15 @@ _env = Environment(
 )
 
 
+def _num(value: float) -> str:
+    """Table number: thousands separators for large values, 4 significant digits otherwise."""
+    v = float(value)
+    return f"{v:,.0f}" if abs(v) >= 1000 else f"{v:,.4g}"
+
+
+_env.filters["num"] = _num
+
+
 def _png(fig: Figure) -> str:
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=180, bbox_inches="tight")

@@ -89,11 +89,12 @@ def _fmt_p(p: float) -> str:
     return "p < 0.001" if p < 0.001 else f"p = {p:.3f}"
 
 
-def _explain(row: Mapping[Any, Any], target: RateTarget) -> str:
+def _explain(row: Mapping[Any, Any], target: RateTarget, with_subset: bool = False) -> str:
     pct = round(target.confidence * 100)
     verdict = "a significant difference" if row["significant"] else "no significant difference"
+    who = f"{row['group_name']} ({row['subset']})" if with_subset else str(row["group_name"])
     return (
-        f"{row['group_name']} {row['period']}: {_fmt_rate(row['rate'])} {target.unit} vs "
+        f"{who} {row['period']}: {_fmt_rate(row['rate'])} {target.unit} vs "
         f"{_fmt_rate(row['compare_rate'])} for {row['compare_to']} "
         f"(rate ratio {row['rate_ratio']:.2f}, {pct}% CI {row['rr_lo']:.2f}–{row['rr_hi']:.2f}; "
         f"Holm-adjusted {_fmt_p(row['p_adjusted'])}): {verdict}."
@@ -224,5 +225,6 @@ def rate_tests(target: RateTarget, frame: pd.DataFrame) -> pd.DataFrame:
         lambda s: holm(s.to_numpy())
     )
     out["significant"] = out["p_adjusted"] < (1 - target.confidence)
-    out["explanation"] = [_explain(r, target) for r in out.to_dict("records")]
+    with_subset = out["subset"].nunique() > 1
+    out["explanation"] = [_explain(r, target, with_subset) for r in out.to_dict("records")]
     return out[TEST_COLUMNS]

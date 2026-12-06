@@ -16,6 +16,7 @@ import pandas as pd
 
 from insightpilot.core.config import AnomalyTarget
 from insightpilot.core.logging import get_logger
+from insightpilot.core.periods import period_label
 
 log = get_logger(__name__)
 MAD_TO_SD = 1.4826
@@ -55,6 +56,8 @@ def _fmt(value: float, unit: str) -> str:
 
 
 def _period_label(ds: pd.Timestamp, freq_hint: str) -> str:
+    if freq_hint == "quarter":
+        return period_label(ds, "QS")
     return ds.strftime("%b %Y") if freq_hint == "month" else ds.strftime("%Y-%m-%d")
 
 
@@ -89,6 +92,8 @@ def detect_series(target: AnomalyTarget, series_id: str, frame: pd.DataFrame) ->
         residual = y - expected
 
     freq_hint = "month" if (df["ds"].dt.day == 1).all() else "day"
+    if freq_hint == "month" and target.period == 4:
+        freq_hint = "quarter"
     # STL burn-in: the first two seasons of a series (e.g. a product launch ramp) are context only.
     burn_in = 2 * target.period if target.method == "stl" else 0
     flagged = [i for i in np.where(np.abs(score) >= target.threshold)[0] if i >= burn_in]

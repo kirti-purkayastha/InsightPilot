@@ -138,5 +138,7 @@ if cfg.rates:
         )
         with st.expander("All estimates and tests"):
             st.dataframe(est, hide_index=True, use_container_width=True)
-            st.dataframe(tests[tests["subset"] == subset], hide_index=True, use_container_width=True)
+            st.dataframe(
+                tests[tests["subset"] == subset], hide_index=True, use_container_width=True
+            )
         download_csv(est, f"rates_{rate_id}", key="rates")

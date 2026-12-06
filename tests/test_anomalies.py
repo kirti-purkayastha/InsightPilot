@@ -82,3 +82,17 @@ def test_new_series_with_leading_zeros_is_not_flagged_everywhere() -> None:
     out = detect(AnomalyTarget(id="a", label="a", sql="", threshold=3.5), frame)
     assert len(out) <= 2
     assert (out["score"].abs() < 100).all()
+
+
+def test_quarterly_series_labelled_as_quarters() -> None:
+    rng = np.random.default_rng(2)
+    n = 40
+    t = np.arange(n)
+    y = 1000 + 80 * np.sin(2 * np.pi * t / 4) + rng.normal(0, 5, n)
+    y[30] -= 500
+    frame = pd.DataFrame(
+        {"series_id": "Q", "ds": pd.date_range("2015-01-01", periods=n, freq="QS"), "y": y}
+    )
+    target = AnomalyTarget(id="q", label="q", sql="", period=4, min_points=24, lookback=12)
+    out = detect(target, frame)
+    assert "Jul–Sep 2022" in out.sort_values("score").iloc[0]["explanation"]

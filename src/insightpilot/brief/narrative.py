@@ -38,6 +38,17 @@ def template_summary(facts: BriefFacts) -> list[str]:
         bullets.append(f"**{n} {noun} recent anomalies**; strongest: {top['explanation']}")
     else:
         bullets.append("**No recent anomalies** were flagged.")
+    if facts.spc_configured:
+        n_sig = len(facts.spc_signals)
+        if n_sig:
+            first = facts.spc_signals.iloc[0]
+            noun = "series shows" if n_sig == 1 else "series show"
+            bullets.append(
+                f"**Control charts: {n_sig} {noun} a special-cause signal** in the latest "
+                f"periods; e.g. {first['chart'].lower()}: {first['explanation']}"
+            )
+        else:
+            bullets.append("**Control charts:** no special-cause signals in the latest periods.")
     return bullets
 
 

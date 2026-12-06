@@ -73,6 +73,8 @@ class ExploreSpec(_Model):
     default_measure: str
     default_dimension: str
     top_n: int = 10
+    grains: list[Literal["month", "quarter", "year"]] = ["month", "quarter", "year"]
+    note: str = ""
 
 
 class ForecastTarget(_Model):
@@ -181,6 +183,7 @@ class BriefSpec(_Model):
     anomaly_targets: list[str] = Field(default_factory=list)
     max_anomalies: int = 8
     spc_targets: list[str] = Field(default_factory=list)
+    forecast_note: str = ""
 
 
 class DomainConfig(_Model):

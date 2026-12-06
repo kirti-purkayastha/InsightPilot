@@ -27,6 +27,7 @@ import pandas as pd
 
 from insightpilot.core.config import SpcTarget
 from insightpilot.core.logging import get_logger
+from insightpilot.core.periods import infer_freq, period_label
 
 log = get_logger(__name__)
 
@@ -153,6 +154,7 @@ def spc_series(target: SpcTarget, series_id: str, frame: pd.DataFrame) -> pd.Dat
         rules[i] = r
     in_baseline = np.zeros(len(df), dtype=bool)
     in_baseline[base_idx] = True
+    freq = infer_freq(df["ds"])
     explanations = []
     for ds, value, r in zip(df["ds"], y, rules, strict=True):
         if not r:
@@ -160,7 +162,7 @@ def spc_series(target: SpcTarget, series_id: str, frame: pd.DataFrame) -> pd.Dat
             continue
         side = _direction(value, limits.centre, target.higher_is_better)
         explanations.append(
-            f"{series_id}, {ds:%b %Y}: {_fmt(value)} is {side} the centre line "
+            f"{series_id}, {period_label(ds, freq)}: {_fmt(value)} is {side} the centre line "
             f"({_fmt(limits.centre)}); special cause: " + "; ".join(RULE_TEXT[x] for x in r) + "."
         )
     return pd.DataFrame(

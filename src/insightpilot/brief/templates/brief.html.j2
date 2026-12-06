@@ -20,15 +20,18 @@
   ul.summary { padding-left: 16px; margin: 4px 0; }
   ul.summary li { margin-bottom: 3px; }
   .tag { display: inline-block; font-size: 7pt; color: #666; border: 1px solid #e6e6e6; border-radius: 8px; padding: 0 6px; }
-  img.chart { display: block; width: 92%; margin: 6px auto; }
+  img.chart { display: block; width: 78%; margin: 4px auto; }
   .grid2 { display: flex; gap: 8px; } .grid2 > div { flex: 1; }
-  .grid2 img { display: block; width: 100%; }
+  .grid2 img { display: block; width: 88%; margin: 0 auto; }
   table { width: 100%; border-collapse: collapse; font-size: 8pt; }
   th { text-align: left; color: #666; font-weight: normal; border-bottom: 1px solid #191919; padding: 3px 4px; }
   td { border-bottom: 1px solid #e6e6e6; padding: 3px 4px; vertical-align: top; }
   td.num { text-align: right; white-space: nowrap; }
-  .note { font-size: 7.5pt; color: #666; margin-top: 10px; }
+  .note { font-size: 7.5pt; color: #666; margin-top: 6px; }
   .warn { font-weight: bold; color: #191919; }
+  .keep { break-inside: avoid; }
+  h2 { break-after: avoid; }
+  tr { break-inside: avoid; }
 </style>
 </head>
 <body>
@@ -68,6 +71,7 @@
     <td class="num">{{ "%.4g"|format(x.mae) }} ({{ "%.4g"|format(x.baseline_mae) }})</td>
   </tr>
 {% endfor %}</table>
+{% if f.forecast_note %}<p class="note">{{ f.forecast_note }}</p>{% endif %}
 {% endif %}
 
 <h2>Recent anomalies</h2>
@@ -75,15 +79,29 @@
 <table>
   <tr><th>Series</th><th>Period</th><th class="num">Observed</th><th class="num">Expected</th><th>What happened</th></tr>
 {% for _, a in f.anomalies.iterrows() %}  <tr>
-    <td>{{ a.series_id }}</td><td>{{ a.ds.strftime("%b %Y") if a.ds.__class__.__name__ != "str" else a.ds }}</td>
-    <td class="num">{{ "{:,.4g}".format(a.y) }}</td><td class="num">{{ "{:,.4g}".format(a.expected) }}</td>
+    <td>{{ a.series_id }}</td><td>{{ a.period }}</td>
+    <td class="num">{{ a.y|num }}</td><td class="num">{{ a.expected|num }}</td>
     <td>{{ a.explanation }}</td>
   </tr>
 {% endfor %}</table>
 {% endif %}
 
+{% if f.spc_configured %}<div class="keep">
+<h2>Control-chart signals (latest periods)</h2>
+{% if f.spc_signals.empty %}<p>No special-cause signals in the latest periods: variation is consistent with each chart's baseline.</p>{% else %}
+<table>
+  <tr><th>Chart</th><th>Series</th><th>Period</th><th class="num">Value</th><th>Signal</th></tr>
+{% for _, s in f.spc_signals.iterrows() %}  <tr>
+    <td>{{ s.chart }}</td><td>{{ s.series_id }}</td><td>{{ s.period }}</td>
+    <td class="num">{{ s.y|num }}</td><td>{{ s.rules_text }}</td>
+  </tr>
+{% endfor %}</table>
+{% endif %}
+</div>{% endif %}
+
 <p class="note">{{ f.disclaimer }}<br>{{ f.attribution }}<br>
 Method: forecasts are selected by rolling-origin backtest against a seasonal-naive baseline;
-anomalies are STL / robust z-score residuals. Built with InsightPilot.</p>
+anomalies are STL / robust z-score residuals; control charts are XmR charts with limits from a
+baseline period. Built with InsightPilot.</p>
 </body>
 </html>
