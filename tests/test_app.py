@@ -14,6 +14,7 @@ PAGES = [
     "views/overview.py",
     "views/explore.py",
     "views/forecasts.py",
+    "views/statistics.py",
     "views/ask.py",
     "views/brief.py",
 ]

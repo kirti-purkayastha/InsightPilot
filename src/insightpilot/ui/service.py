@@ -221,3 +221,67 @@ class DomainService:
             "order by is_recent desc, abs(score) desc",
             params,
         )
+
+    # ---- statistics (SPC, rates) --------------------------------------------------------
+    def has_table(self, name: str) -> bool:
+        """True if the app database has ``name`` (older artifacts may predate a table)."""
+        found = self.query(
+            "select count(*) as n from information_schema.tables where table_name = ?", [name]
+        )
+        return bool(found.iloc[0, 0])
+
+    def spc_series_ids(self, target_id: str) -> list[str]:
+        """Series in an SPC chart, in the order the config SQL returned them."""
+        if not self.has_table("stat_spc"):
+            return []
+        ids = self.query(
+            "select series_id, min(rowid) as o from stat_spc where target_id = ? "
+            "group by series_id order by o",
+            [target_id],
+        )
+        return [str(s) for s in ids["series_id"]]
+
+    def spc_chart(self, target_id: str, series_id: str) -> pd.DataFrame:
+        """Every point of one XmR chart, oldest first."""
+        frame = self.query(
+            "select * from stat_spc where target_id = ? and series_id = ? order by ds",
+            [target_id, series_id],
+        )
+        frame["ds"] = pd.to_datetime(frame["ds"])
+        return frame
+
+    def spc_signals(self, target_ids: list[str] | None = None, last_n: int = 4) -> pd.DataFrame:
+        """Signals among each chart's last ``last_n`` points (what a brief should mention)."""
+        if not self.has_table("stat_spc"):
+            return pd.DataFrame()
+        ids = target_ids if target_ids is not None else [t.id for t in self.config.spc]
+        if not ids:
+            return pd.DataFrame()
+        marks = ",".join("?" * len(ids))
+        return self.query(
+            f"""select * from (
+                  select *, row_number() over (partition by target_id, series_id
+                                               order by ds desc) as recency
+                  from stat_spc where target_id in ({marks}))
+                where recency <= ? and signal order by ds desc, target_id, series_id""",
+            [*ids, last_n],
+        )
+
+    def rate_estimates(self, rate_id: str) -> pd.DataFrame:
+        """Rates with confidence intervals for one rate target."""
+        if not self.has_table("stat_rates"):
+            return pd.DataFrame()
+        return self.query(
+            "select * from stat_rates where target_id = ? order by subset, period, group_name",
+            [rate_id],
+        )
+
+    def rate_tests(self, rate_id: str) -> pd.DataFrame:
+        """Rate-ratio tests for one rate target."""
+        if not self.has_table("stat_rate_tests"):
+            return pd.DataFrame()
+        return self.query(
+            "select * from stat_rate_tests where target_id = ? "
+            "order by comparison, subset, period, group_name",
+            [rate_id],
+        )

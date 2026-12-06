@@ -251,3 +251,145 @@ def anomaly_figure(series: pd.DataFrame, flags: pd.DataFrame, title: str) -> go.
             hovertemplate="%{text}<extra>⚠ anomaly</extra>",
         )
     return style(fig, title)
+
+
+def spc_figure(points: pd.DataFrame, title: str, unit: str = "") -> go.Figure:
+    """XmR chart: the series, centre line, 3-sigma limits, and special-cause signals marked
+    with an icon and an explanation (never colour alone). The baseline window is shaded."""
+    fig = go.Figure()
+    tested = points[points["tested"]]
+    history = points[~points["tested"]]
+    if not history.empty:
+        fig.add_scatter(
+            x=history["ds"],
+            y=history["y"],
+            name="Before baseline (not tested)",
+            mode="lines",
+            line={"width": 2, "color": OTHER},
+        )
+    fig.add_scatter(
+        x=tested["ds"],
+        y=tested["y"],
+        name=unit or "Observed",
+        mode="lines+markers",
+        line={"width": 2, "color": SERIES[0]},
+        marker={"size": 6},
+    )
+    x = [tested["ds"].min(), tested["ds"].max()]
+    for col, name, dash in (("ucl", "Upper limit", "dash"), ("centre", "Centre", "solid")):
+        fig.add_scatter(
+            x=x,
+            y=[tested[col].iloc[0]] * 2,
+            name=name,
+            mode="lines",
+            line={"width": 1.5, "color": MUTED, "dash": dash},
+            hoverinfo="skip",
+        )
+    fig.add_scatter(
+        x=x,
+        y=[tested["lcl"].iloc[0]] * 2,
+        name="Lower limit",
+        mode="lines",
+        line={"width": 1.5, "color": MUTED, "dash": "dash"},
+        hoverinfo="skip",
+        showlegend=False,
+    )
+    base = points[points["in_baseline"]]
+    if not base.empty:
+        fig.add_vrect(
+            x0=base["ds"].min(),
+            x1=base["ds"].max(),
+            fillcolor=GRID,
+            opacity=0.5,
+            line_width=0,
+            layer="below",
+            annotation_text="Baseline",
+            annotation_position="top left",
+            annotation_font={"size": 11, "color": MUTED},
+        )
+    sig = points[points["signal"]]
+    if not sig.empty:
+        fig.add_scatter(
+            x=sig["ds"],
+            y=sig["y"],
+            name="⚠ Special cause",
+            mode="markers",
+            marker={
+                "size": 11,
+                "color": CRITICAL,
+                "symbol": "diamond",
+                "line": {"color": "white", "width": 2},
+            },
+            text=sig["explanation"],
+            hovertemplate="%{text}<extra>⚠ signal</extra>",
+        )
+    return style(fig, title)
+
+
+def rate_figure(estimates: pd.DataFrame, title: str, unit: str, reference_group: str) -> go.Figure:
+    """Rates by group for one period with confidence intervals (a forest plot); the
+    reference (total) rate is a vertical line, not another dot."""
+    ref = estimates[estimates["group_name"] == reference_group]
+    groups = estimates[estimates["group_name"] != reference_group].sort_values("rate")
+    fig = go.Figure()
+    fig.add_scatter(
+        x=groups["rate"],
+        y=groups["group_name"],
+        mode="markers",
+        name=unit,
+        marker={"size": 10, "color": SERIES[0]},
+        error_x={
+            "type": "data",
+            "symmetric": False,
+            "array": groups["rate_hi"] - groups["rate"],
+            "arrayminus": groups["rate"] - groups["rate_lo"],
+            "color": SERIES[0],
+            "thickness": 2,
+            "width": 6,
+        },
+        customdata=groups[["rate_lo", "rate_hi", "events", "population"]],
+        hovertemplate="%{y}: %{x:,.1f} (CI %{customdata[0]:,.1f}–%{customdata[1]:,.1f})<br>"
+        "%{customdata[2]:,} events / %{customdata[3]:,.0f} people<extra></extra>",
+    )
+    if not ref.empty:
+        value = float(ref["rate"].iloc[0])
+        fig.add_vline(
+            x=value,
+            line={"color": TEXT, "dash": "dash", "width": 1.5},
+            annotation_text=f"{reference_group}: {value:,.1f}",
+            annotation_position="top",
+            annotation_font={"size": 11, "color": TEXT},
+        )
+    fig = style(fig, title, height=max(260, 60 * len(groups) + 120))
+    fig.update_layout(hovermode="closest", showlegend=False)
+    fig.update_xaxes(title={"text": unit, "font": {"size": 12}})
+    return fig
+
+
+def rate_trend_figure(estimates: pd.DataFrame, title: str, unit: str) -> go.Figure:
+    """Each group's rate over periods, with its confidence interval as error bars."""
+    fig = go.Figure()
+    names = list(dict.fromkeys(estimates["group_name"]))
+    colors = color_map(names)
+    for name in names:
+        data = estimates[estimates["group_name"] == name]
+        fig.add_scatter(
+            x=data["period"],
+            y=data["rate"],
+            name=name,
+            mode="lines+markers",
+            line={"width": 2, "color": colors[name]},
+            marker={"size": 6},
+            error_y={
+                "type": "data",
+                "symmetric": False,
+                "array": data["rate_hi"] - data["rate"],
+                "arrayminus": data["rate"] - data["rate_lo"],
+                "color": colors[name],
+                "thickness": 1,
+                "width": 3,
+            },
+        )
+    fig = style(fig, title)
+    fig.update_yaxes(title={"text": unit, "font": {"size": 12}})
+    return fig

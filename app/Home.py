@@ -18,6 +18,7 @@ pages = [
     st.Page(VIEWS / "overview.py", title="Overview", icon="📊", default=True),
     st.Page(VIEWS / "explore.py", title="Explore", icon="🔎"),
     st.Page(VIEWS / "forecasts.py", title="Forecasts & anomalies", icon="📈"),
+    st.Page(VIEWS / "statistics.py", title="Statistics", icon="🧪"),
     st.Page(VIEWS / "ask.py", title="Ask the data", icon="💬"),
     st.Page(VIEWS / "brief.py", title="Executive brief", icon="📄"),
 ]

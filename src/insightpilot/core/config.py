@@ -81,7 +81,7 @@ class ForecastTarget(_Model):
     id: str
     label: str
     sql: str
-    freq: Literal["MS", "D", "W"] = "MS"
+    freq: Literal["MS", "QS", "D", "W"] = "MS"
     season_length: int = 12
     horizon: int = 6
     n_windows: int = 6
@@ -102,6 +102,44 @@ class AnomalyTarget(_Model):
     min_points: int = 24
     lookback: int = 24
     unit: str = ""
+
+
+class SpcTarget(_Model):
+    """A statistical process control (XmR) chart. ``sql`` returns ``series_id``, ``ds``, ``y``.
+
+    Control limits come from the baseline window: points from ``baseline_start`` (or the first
+    point), using at most ``baseline_points`` of them. Points before ``baseline_start`` are shown
+    for context but not tested for signals."""
+
+    id: str
+    label: str
+    sql: str
+    unit: str = ""
+    baseline_start: str | None = None
+    baseline_points: int = 20
+    higher_is_better: bool | None = None
+    non_negative: bool = True
+    help: str = ""
+
+
+class RateTarget(_Model):
+    """Population rates with exact Poisson confidence intervals and rate-ratio tests.
+
+    ``sql`` returns ``period``, ``group_name``, ``events`` and ``population`` (and optionally
+    ``subset``, e.g. a procedure group). Each group is compared with the rest of
+    ``reference_group`` (which must contain it) and with its own previous period."""
+
+    id: str
+    label: str
+    sql: str
+    per: int = 100_000
+    unit: str = "per 100,000"
+    reference_group: str
+    rest_label: str = "the rest"
+    period_label: str = "Period"
+    group_label: str = "Group"
+    confidence: float = 0.95
+    caveat: str = ""
 
 
 class Nl2SqlSpec(_Model):
@@ -142,6 +180,7 @@ class BriefSpec(_Model):
     forecast_targets: list[str] = Field(default_factory=list)
     anomaly_targets: list[str] = Field(default_factory=list)
     max_anomalies: int = 8
+    spc_targets: list[str] = Field(default_factory=list)
 
 
 class DomainConfig(_Model):
@@ -163,6 +202,8 @@ class DomainConfig(_Model):
     explore: ExploreSpec | None = None
     forecasting: list[ForecastTarget] = Field(default_factory=list)
     anomalies: list[AnomalyTarget] = Field(default_factory=list)
+    spc: list[SpcTarget] = Field(default_factory=list)
+    rates: list[RateTarget] = Field(default_factory=list)
     nl2sql: Nl2SqlSpec
     rag: RagSpec = RagSpec()
     brief: BriefSpec
@@ -190,6 +231,14 @@ class DomainConfig(_Model):
     def anomaly_target(self, target_id: str) -> AnomalyTarget:
         """Look up an anomaly target by id."""
         return _by_id(self.anomalies, target_id, "anomaly target")
+
+    def spc_target(self, target_id: str) -> SpcTarget:
+        """Look up an SPC chart by id."""
+        return _by_id(self.spc, target_id, "SPC chart")
+
+    def rate_target(self, target_id: str) -> RateTarget:
+        """Look up a rate target by id."""
+        return _by_id(self.rates, target_id, "rate")
 
 
 def _by_id(items: list[_T], item_id: str, kind: str) -> _T:

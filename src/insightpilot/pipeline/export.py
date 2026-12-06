@@ -86,6 +86,67 @@ ML_TABLE_DOCS: dict[str, tuple[str, dict[str, str]]] = {
             "explanation": "Plain-English description of the anomaly.",
         },
     ),
+    "stat_spc": (
+        "Statistical process control (XmR) charts: each point with its centre line, control "
+        "limits and any special-cause signal.",
+        {
+            "target_id": "SPC chart id.",
+            "series_id": "Series the point belongs to.",
+            "ds": "Period of the observation.",
+            "y": "Observed value.",
+            "centre": "Centre line (mean of the baseline points).",
+            "lcl": "Lower control limit (centre - 3 sigma, floored at 0 for counts).",
+            "ucl": "Upper control limit (centre + 3 sigma).",
+            "sigma": "Process sigma estimated from the mean moving range / 1.128.",
+            "moving_range": "Absolute change from the previous point.",
+            "in_baseline": "True if the point was used to compute the limits.",
+            "tested": "True if the point was tested for signals (on or after the baseline start).",
+            "signal": "True if the point is part of a special-cause signal.",
+            "rules": "Comma-separated rules triggered: outside, shift, trend, two_of_three, "
+            "hugging.",
+            "explanation": "Plain-English description of the signal.",
+        },
+    ),
+    "stat_rates": (
+        "Population rates (events per population) with exact Poisson confidence intervals.",
+        {
+            "target_id": "Rate id.",
+            "subset": "Subset the rate is for (e.g. a procedure group, or All).",
+            "period": "Period label (e.g. a fiscal year).",
+            "group_name": "Group (e.g. a health authority); the reference group is the total.",
+            "events": "Event count (numerator).",
+            "population": "Population (denominator).",
+            "rate": "Events per the rate's unit (e.g. per 100,000).",
+            "rate_lo": "Lower bound of the exact confidence interval.",
+            "rate_hi": "Upper bound of the exact confidence interval.",
+            "is_reference": "True for the reference (total) group.",
+        },
+    ),
+    "stat_rate_tests": (
+        "Rate-ratio significance tests: each group vs the rest of the reference group, and vs "
+        "its own previous period. Exact conditional test, Holm-adjusted p-values.",
+        {
+            "target_id": "Rate id.",
+            "subset": "Subset the comparison is for.",
+            "comparison": "vs_rest (group vs everyone else) or vs_previous (vs prior period).",
+            "period": "Period of the group's rate.",
+            "group_name": "Group being compared.",
+            "compare_to": "What it is compared with.",
+            "events": "Group events.",
+            "population": "Group population.",
+            "rate": "Group rate.",
+            "compare_events": "Comparison events.",
+            "compare_population": "Comparison population.",
+            "compare_rate": "Comparison rate.",
+            "rate_ratio": "Group rate / comparison rate.",
+            "rr_lo": "Lower bound of the rate-ratio confidence interval.",
+            "rr_hi": "Upper bound of the rate-ratio confidence interval.",
+            "p_value": "Two-sided exact p-value.",
+            "p_adjusted": "Holm-adjusted p-value within the comparison family.",
+            "significant": "True if p_adjusted < 0.05.",
+            "explanation": "Plain-English summary of the comparison.",
+        },
+    ),
 }
 
 
