@@ -12,8 +12,8 @@ dist/
 build/
 *.egg-info/
 # data & build outputs
-data/
-!data/.gitkeep
+/data/
+!/data/.gitkeep
 dbt/target/
 dbt/logs/
 dbt/dbt_packages/
