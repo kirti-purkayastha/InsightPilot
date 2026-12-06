@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: canada_macro_raw
+    description: Raw tables landed by domains/canada_macro/ingest.py from the Bank of Canada Valet API.
+    meta:
+      external_location: "{{ env_var('INSIGHTPILOT_RAW') }}/{name}.parquet"
+    tables:
+      - name: valet_observations
+        description: Long-format observations (series_id, obs_date, value).
+      - name: valet_series
+        description: Series metadata from the Valet seriesDetail block.
+        columns:
+          - name: series_id
+            data_tests: [not_null, unique]

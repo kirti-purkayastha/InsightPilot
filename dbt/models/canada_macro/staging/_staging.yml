@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: stg_valet__observations
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [series_id, obs_date]
+    columns:
+      - name: series_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_valet__series')
+                field: series_id
+      - name: obs_date
+        data_tests: [not_null]
+  - name: stg_valet__series
+    columns:
+      - name: series_id
+        data_tests: [not_null, unique]
+      - name: series_group
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [policy_rate, fx, bond_yields, inflation]

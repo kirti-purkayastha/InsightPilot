@@ -1,0 +1,184 @@
+version: 2
+
+models:
+  - name: dim_cv_extract
+    description: >
+      The Canada Vigilance extract snapshot behind every adverse-reaction table. extract_date
+      is the newest date data can cover (upstream publishes with a lag).
+    columns:
+      - name: extract_name
+        description: Folder name of the upstream extract, e.g. cvponline_extract_20241130.
+      - name: extract_date
+        description: Snapshot date of the extract; no report is received after it.
+        data_tests: [not_null]
+      - name: source_url
+        description: Where the extract was downloaded from.
+
+  - name: fct_adverse_reports
+    description: >
+      One row per Canada Vigilance adverse reaction report (duplicates removed), received
+      since 2010. A report is a suspicion, not proof that a product caused the reaction.
+    columns:
+      - name: report_id
+        description: Adverse reaction report identifier (primary key).
+        data_tests: [not_null, unique]
+      - name: received_date
+        description: Date Health Canada most recently received the report.
+        data_tests: [not_null]
+      - name: received_month
+        description: First day of the month of received_date. Use for monthly trends.
+        data_tests: [not_null]
+      - name: report_type
+        description: "How the case was reported: Spontaneous, Study, Published, Other, Unknown, ..."
+      - name: report_source
+        description: "Who submitted the report: MAH (market authorization holder, i.e. the manufacturer), Community, Hospital, Clinical Study, Other, Not recorded."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [MAH, Community, Hospital, "Clinical Study", Other, "Not recorded", Importer, Manufacturer, Distributor, Unknown]
+      - name: reporter_type
+        description: "Profession of the reporter: Physician, Pharmacist, Other health professional, Consumer/other non health professional, Lawyer, Nurse, Dentist, Not recorded."
+      - name: gender
+        description: "Patient gender as reported: Male, Female, Unknown, ..."
+      - name: age_group
+        description: "Patient age band: 0-17, 18-44, 45-64, 65+, Unknown."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["0-17", "18-44", "45-64", "65+", Unknown]
+      - name: outcome
+        description: "Reported patient outcome: Fatal, Recovered/resolved, Recovering/resolving, Not recovered/not resolved, Recovered/resolved with sequelae, Unknown."
+      - name: is_serious
+        description: True if the report was classed as serious.
+        data_tests: [not_null]
+      - name: is_fatal
+        description: True if the outcome was Fatal or the death criterion was flagged.
+      - name: is_hospitalization
+        description: True if hospitalization was required or prolonged.
+      - name: is_life_threatening
+        description: True if the reaction was flagged life-threatening.
+      - name: n_reaction_terms
+        description: Number of distinct MedDRA preferred terms on the report.
+      - name: n_suspect_ingredients
+        description: Number of distinct suspect or interacting active ingredients on the report.
+
+  - name: agg_reports_monthly
+    description: Monthly totals of adverse reaction reports.
+    columns:
+      - name: month
+        description: First day of the month.
+        data_tests: [not_null, unique]
+      - name: n_reports
+        description: Reports received in the month.
+      - name: n_serious
+        description: Reports classed as serious.
+      - name: n_fatal
+        description: Reports with a fatal outcome or death flag.
+      - name: n_hospitalization
+        description: Reports where hospitalization was required.
+      - name: pct_serious
+        description: Share of reports classed as serious, in percent (0-100).
+
+  - name: agg_soc_monthly
+    description: Reports per MedDRA system organ class (body system) per month. A report with reactions in two classes counts in both.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [month, system_organ_class]
+    columns:
+      - name: month
+        description: First day of the month.
+        data_tests: [not_null]
+      - name: system_organ_class
+        description: "MedDRA system organ class, e.g. 'Nervous system disorders', 'General disorders and administration site conditions'."
+        data_tests: [not_null]
+      - name: n_reports
+        description: Distinct reports with at least one reaction in this class.
+      - name: n_serious
+        description: Of those, reports classed as serious.
+
+  - name: agg_ingredient_monthly
+    description: Reports per suspect active ingredient per month. A report listing two suspect ingredients counts for both.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [month, active_ingredient]
+    columns:
+      - name: month
+        description: First day of the month.
+        data_tests: [not_null]
+      - name: active_ingredient
+        description: "Active ingredient name in lower case, e.g. 'adalimumab', 'acetaminophen'."
+        data_tests: [not_null]
+      - name: n_reports
+        description: Reports naming the ingredient as suspect or interacting.
+      - name: n_serious
+        description: Of those, reports classed as serious.
+      - name: n_fatal
+        description: Of those, reports with a fatal outcome.
+
+  - name: agg_ingredient_reactions_yearly
+    description: Suspect active ingredient x MedDRA preferred term pairs per calendar year (only pairs with 3+ reports in that year).
+    columns:
+      - name: report_year
+        description: Calendar year the reports were received.
+        data_tests: [not_null]
+      - name: active_ingredient
+        description: Active ingredient name in lower case.
+        data_tests: [not_null]
+      - name: preferred_term
+        description: "MedDRA preferred term for the reaction, e.g. 'Nausea', 'Drug ineffective'."
+        data_tests: [not_null]
+      - name: system_organ_class
+        description: MedDRA system organ class of the preferred term.
+      - name: n_reports
+        description: Reports in that year naming the ingredient and the reaction.
+
+  - name: fct_shortage_reports
+    description: >
+      One row per Health Product Shortages Canada report (shortage or discontinuation). Empty
+      unless shortage data was supplied (manual CSV export or API credentials).
+    columns:
+      - name: report_id
+        description: Shortage/discontinuation report id.
+        data_tests: [not_null, unique]
+      - name: report_type
+        description: Shortage or Discontinuation.
+      - name: status
+        description: Report status as published (e.g. active_confirmed, anticipated_shortage, resolved, avoided_shortage, discontinued).
+      - name: brand_name
+        description: Product brand name.
+      - name: common_name
+        description: Common (ingredient) name.
+      - name: company_name
+        description: Company that filed the report.
+      - name: din
+        description: Drug Identification Number.
+      - name: atc_code
+        description: WHO ATC code when available.
+      - name: reason
+        description: Reason given for the shortage/discontinuation.
+      - name: start_date
+        description: Actual start date, else anticipated start date.
+      - name: end_date
+        description: Actual end date, else estimated end date.
+      - name: is_resolved
+        description: True when an actual end date is recorded.
+      - name: is_active
+        description: True when status indicates an active or anticipated shortage.
+      - name: duration_days
+        description: Days from start to actual end (null while unresolved).
+      - name: is_tier_3
+        description: True for Tier 3 shortages (greatest potential impact on the health system).
+
+  - name: agg_shortages_monthly
+    description: New shortage and discontinuation reports per month (empty without shortage data).
+    columns:
+      - name: month
+        description: First day of the month the shortage started.
+      - name: report_type
+        description: Shortage or Discontinuation.
+      - name: n_new_reports
+        description: Reports starting in the month.
+      - name: n_tier_3
+        description: Of those, Tier 3 reports.

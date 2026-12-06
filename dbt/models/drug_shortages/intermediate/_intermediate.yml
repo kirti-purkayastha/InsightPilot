@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: int_cv__reports_deduplicated
+    description: Reports excluding those flagged as duplicates in report_links.
+    columns:
+      - name: report_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_cv__reports')
+                field: report_id
+  - name: int_cv__report_suspect_ingredients
+    description: Distinct (report, active ingredient) pairs for suspect or interacting products.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [report_id, active_ingredient]
+    columns:
+      - name: report_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_cv__reports_deduplicated')
+                field: report_id
+  - name: int_cv__report_reaction_terms
+    description: Distinct (report, MedDRA preferred term) pairs.
+    columns:
+      - name: report_id
+        data_tests: [not_null]

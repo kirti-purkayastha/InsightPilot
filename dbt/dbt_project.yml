@@ -1,0 +1,32 @@
+name: insightpilot
+version: "0.1.0"
+config-version: 2
+profile: insightpilot
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Earliest adverse reaction report kept in staging (older history is sparse and paper-based).
+  cv_min_date: "2010-01-01"
+
+models:
+  insightpilot:
+    +materialized: view
+    drug_shortages:
+      +tags: ["drug_shortages"]
+      staging: {+schema: staging}
+      intermediate: {+schema: intermediate}
+      marts: {+schema: marts, +materialized: table}
+    canada_macro:
+      +tags: ["canada_macro"]
+      staging: {+schema: staging}
+      intermediate: {+schema: intermediate}
+      marts: {+schema: marts, +materialized: table}
+
+data_tests:
+  insightpilot:
+    +severity: error

@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: stg_cv__extract
+    description: The Canada Vigilance extract snapshot that was loaded.
+    columns:
+      - name: extract_date
+        data_tests: [not_null]
+  - name: stg_cv__reports
+    description: Typed adverse reaction reports received on or after var('cv_min_date').
+    columns:
+      - name: report_id
+        data_tests: [not_null, unique]
+      - name: received_date
+        data_tests: [not_null]
+      - name: report_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Spontaneous, Study, Published, Other, Unknown, "Safety Update Report", "Special Access Program", "Mandatory Hospital", Voluntary, CMDSNet, "Industry 30-day", "Investigational Testing"]
+  - name: stg_cv__reactions
+    columns:
+      - name: reaction_id
+        data_tests: [not_null, unique]
+      - name: report_id
+        data_tests: [not_null]
+  - name: stg_cv__report_drugs
+    columns:
+      - name: report_drug_id
+        data_tests: [not_null, unique]
+      - name: report_id
+        data_tests: [not_null]
+  - name: stg_cv__drug_ingredients
+    columns:
+      - name: drug_product_id
+        data_tests: [not_null]
+      - name: active_ingredient
+        data_tests: [not_null]
+  - name: stg_cv__report_links
+    columns:
+      - name: report_id
+        data_tests: [not_null]
+  - name: stg_hps__reports
+    columns:
+      - name: report_id
+        data_tests: [not_null, unique]
+      - name: report_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Shortage, Discontinuation, Unknown]

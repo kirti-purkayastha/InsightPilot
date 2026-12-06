@@ -1,0 +1,8 @@
+# Paths come from the CLI (insightpilot transform), one DuckDB file per domain.
+insightpilot:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('INSIGHTPILOT_DB') }}"
+      threads: 4

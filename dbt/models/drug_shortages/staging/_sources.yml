@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: drug_shortages_raw
+    description: Raw tables landed by domains/drug_shortages/ingest.py as Parquet.
+    meta:
+      external_location: "{{ env_var('INSIGHTPILOT_RAW') }}/{name}.parquet"
+    tables:
+      - name: cv_reports
+        description: Canada Vigilance adverse reaction reports (reports.txt), all text.
+        columns:
+          - name: report_id
+            data_tests: [not_null, unique]
+      - name: cv_reactions
+        description: MedDRA reaction terms per report (reactions.txt).
+      - name: cv_report_drugs
+        description: Health products listed on each report (report_drug.txt).
+      - name: cv_drug_ingredients
+        description: Drug product to active ingredient mapping (drug_product_ingredients.txt).
+      - name: cv_report_links
+        description: Linked and duplicate report references (report_links.txt).
+      - name: cv_extract_meta
+        description: One row naming the extract snapshot and its date.
+      - name: hps_reports
+        description: >
+          Health Product Shortages Canada reports mapped to a canonical schema. Empty when no
+          manual export or API credentials were provided.

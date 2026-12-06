@@ -1,0 +1,95 @@
+version: 2
+
+models:
+  - name: dim_series
+    description: Bank of Canada Valet series used by this domain, with labels and units.
+    columns:
+      - name: series_id
+        description: "Valet series code, e.g. V39079 (policy rate), FXUSDCAD, CPI_TRIM."
+        data_tests: [not_null, unique]
+      - name: label
+        description: Human-readable series name.
+      - name: description
+        description: Bank of Canada description of the series.
+      - name: unit
+        description: Unit of measure (Percent, Canadian dollars per US dollar, Index 2002=100, ...).
+      - name: frequency
+        description: Business daily or Monthly.
+      - name: series_group
+        description: "Topic group: policy_rate, fx, bond_yields, inflation."
+
+  - name: fct_observations
+    description: Every observation of every series in long format, joined to its label and unit.
+    columns:
+      - name: series_id
+        description: Valet series code.
+        data_tests: [not_null]
+      - name: label
+        description: Human-readable series name.
+      - name: series_group
+        description: "policy_rate, fx, bond_yields or inflation."
+      - name: unit
+        description: Unit of measure.
+      - name: frequency
+        description: Business daily or Monthly.
+      - name: obs_date
+        description: Observation date (first of month for monthly series).
+        data_tests: [not_null]
+      - name: value
+        description: Observed value in the series' unit.
+        data_tests: [not_null]
+
+  - name: fct_rates_daily
+    description: Business-daily rates and FX, one row per date since the policy-rate series begins (2009-04-21).
+    columns:
+      - name: obs_date
+        description: Business date.
+        data_tests: [not_null, unique]
+      - name: policy_rate
+        description: Bank of Canada target for the overnight rate, percent (carried forward on dates without a print).
+        data_tests: [not_null]
+      - name: usdcad
+        description: Daily average exchange rate, Canadian dollars per US dollar.
+      - name: eurcad
+        description: Daily average exchange rate, Canadian dollars per euro.
+      - name: yield_2y
+        description: Government of Canada 2-year benchmark bond yield, percent.
+      - name: yield_10y
+        description: Government of Canada 10-year benchmark bond yield, percent.
+      - name: spread_10y_2y_bp
+        description: 10-year minus 2-year yield in basis points (negative = inverted curve).
+      - name: usdcad_log_return
+        description: Natural-log daily change in USD/CAD versus the previous business date.
+      - name: eurcad_log_return
+        description: Natural-log daily change in EUR/CAD versus the previous business date.
+
+  - name: fct_macro_monthly
+    description: One row per month with CPI inflation measures and monthly averages of the daily rates.
+    columns:
+      - name: month
+        description: First day of the month.
+        data_tests: [not_null, unique]
+      - name: cpi_index
+        description: Total CPI index level (2002=100).
+      - name: cpi_yoy
+        description: Total CPI inflation, percent change year over year.
+      - name: cpi_trim
+        description: CPI-trim core inflation, percent y/y.
+      - name: cpi_median
+        description: CPI-median core inflation, percent y/y.
+      - name: cpi_common
+        description: CPI-common core inflation, percent y/y.
+      - name: policy_rate_avg
+        description: Average policy rate over the month's business days, percent.
+      - name: usdcad_avg
+        description: Average USD/CAD over the month.
+      - name: eurcad_avg
+        description: Average EUR/CAD over the month.
+      - name: yield_2y_avg
+        description: Average 2-year yield, percent.
+      - name: yield_10y_avg
+        description: Average 10-year yield, percent.
+      - name: real_policy_rate
+        description: policy_rate_avg minus cpi_yoy, percentage points.
+      - name: n_fx_days
+        description: Business days with an FX observation in the month.
