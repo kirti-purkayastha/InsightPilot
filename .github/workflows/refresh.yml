@@ -48,6 +48,7 @@ jobs:
         run: |
           uv run insightpilot fetch-docs drug_shortages
           uv run insightpilot fetch-docs canada_macro
+          uv run insightpilot fetch-docs bc_surgery
       - name: Run the pipeline for every domain
         run: make pipeline
       - name: Tests against the fresh build

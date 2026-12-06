@@ -33,6 +33,9 @@ Canada Vigilance extract dated 2024-11-30 (monthly series from 2014-01). Bank of
 | canada_macro | Total CPI, % y/y | AutoARIMA | 0.30 pp | 0.22 | 0.94 pp | **+68%** |
 | canada_macro | CPI-trim, % y/y | AutoARIMA | 0.22 pp | 0.33 | 0.97 pp | **+77%** |
 | canada_macro | USD/CAD monthly avg | **Naive** | 0.0206 | 0.45 | 0.0304 | +32% |
+| bc_surgery | Surgeries completed / quarter (BC) | **SeasonalNaive** | 3,488 | 1.03 | 3,488 | 0% |
+| bc_surgery | Cases waiting at quarter end (BC) | AutoTheta | 2,108 | 0.59 | 3,771 | **+44%** |
+| bc_surgery | Median wait, weeks (BC) | AutoARIMA | 0.18 | 0.34 | 0.20 | +8% |
 
 Full per-model tables: `ml_backtest_metrics` in each domain's app tables, or the Forecasts page.
 
@@ -53,6 +56,35 @@ Full per-model tables: `ml_backtest_metrics` in each domain's app tables, or the
 * **Interval caveat:** intervals assume the residual behaviour of the training period. Reporting
   surges (batch MAH submissions) break that assumption.
 
+* **BC surgery:** quarterly series 2009/10 Q1 to 2024/25 Q4 (64 points), season length 4,
+  horizon 4, 8 rolling windows.
+  * Completed cases have a stable Q2 dip, so last year's quarter is hard to beat. The baseline
+    is selected and labelled as such.
+  * Its 2025/26 forecast summed to 289,228 against a published annual total of 289,315 (+0.03%).
+    That year was never seen by the model; the check is a KPI in the app and the brief.
+
+## Statistics (SPC and population rates)
+
+These are not models, but they are computed in the same pipeline step and tested the same way
+(`tests/test_stats.py`, with known-value checks).
+
+* **Control charts:** XmR with a stated baseline per chart (for BC, the 12 quarters 2022/23 to
+  2024/25). Points before the baseline are drawn but not tested.
+  * Signals in the latest BC run: 46 of 448 waitlist points, 10 median-wait points and 13
+    90th-percentile points.
+  * Most cluster in 2022–2024, when waitlists fell after the pandemic backlog and then rose
+    again.
+* **Rates:** exact Poisson intervals. Rate ratios use the conditional exact test, each group
+  against the rest of the reference population, with Holm-adjusted p-values.
+  * **Reading them honestly:** with hundreds of thousands of surgeries, every BC health
+    authority differs "significantly" from the rest of BC (for example Fraser 0.62 and Vancouver
+    Island 1.38 in 2025/26).
+  * Significance only says the difference is not chance. Its size and cause matter more: these
+    are crude rates by place of service, so Fraser residents treated in Vancouver lower Fraser's
+    rate. The app and brief show the caveat next to the numbers.
+  * The tests are most useful for small subsets (single procedures, age groups), where
+    intervals are wide.
+
 ## Anomalies found (examples from live data)
 
 * `total_reports` Nov 2024: 12,321 against ~8,729 expected (score 8.6).
@@ -60,6 +92,8 @@ Full per-model tables: `ml_backtest_metrics` in each domain's app tables, or the
   2024. These coincide with the overall surge, consistent with batch reporting by manufacturers.
 * risankizumab Dec 2022–Feb 2023: 0–1 reports a month between months of 70–110. That is a
   reporting gap, not a safety signal.
+* BC surgery Apr–Jun 2020: completions fell 42% below expectation provincially (−39% to −51% by
+  authority), as scheduled surgery was postponed in the first COVID-19 wave.
 * USD/CAD 2025-02-04 (−1.78%) and 2025-04-03 (−1.77%): FX shock days.
 
 ## Limitations

@@ -19,23 +19,31 @@ database, 1.15 million reports, and it runs for $0."
 - Filter to *Hospital*, then switch the grain to year.
 - "All of this comes from a 112k-row cube I designed so the app stays under 2 MB."
 
-**1:30 – Forecasts (60 s).**
+**1:30 – Forecasts (40 s).**
 - Open *Total reports*: AutoARIMA beats the seasonal-naive baseline by 50% MAE in a
   rolling-origin backtest.
 - Show the backtest chart, with each model's predictions against the actuals.
 - Switch the domain to **Canadian Macro Monitor**, then pick USD/CAD. "Here the naive random
   walk wins, and the app says so instead of hiding it."
-- Anomalies tab: the March 2020 FX shock is flagged, with a plain-English explanation.
 
-**2:30 – Ask the data (60 s).** Back on drug safety, ask:
+**2:10 – Health-system statistics (40 s).** Switch to **BC Surgical Access**, then open
+*Statistics*.
+- Control charts: pick *Cases waiting*, then *Interior*. "Limits come from a stated baseline,
+  and each signal names the rule it broke and whether it is good or bad news."
+- Rates & significance: the forest plot of completed surgeries per 100,000 against the rest of
+  BC. "Exact tests with Holm correction, and the caveat (crude rates by place of service) sits
+  beside the numbers."
+- "The same tables feed a Power BI kit in the repo."
+
+**2:50 – Ask the data (50 s).** Back on drug safety, ask:
 - "Which 5 ingredients had the most serious reports in 2024?" Show the generated SQL, the
   table, the chart and the explanation.
 - Then try "drop table agg_reports_monthly". The gate rejects it: one SELECT only,
   allow-listed tables, read-only database.
-- "On 58 golden questions the pipeline gets 100% and 96% execution accuracy; the eval harness
+- "On 84 golden questions across three domains it gets 96% execution accuracy; the eval harness
   is in the repo."
 
-**3:30 – Ask the documents (30 s).** Ask "How quickly must a manufacturer report a drug
+**3:40 – Ask the documents (20 s).** Ask "How quickly must a manufacturer report a drug
 shortage?" The answer cites C.01.014.9 of the Food and Drug Regulations (five days). Open the
 citation.
 
@@ -45,7 +53,7 @@ model is down."
 
 **4:30 – Close (30 s).**
 - Show `domains/`: "a new domain is a folder with a YAML file and an ingest script."
-- CI is green, with 150+ tests and 97% coverage, and a daily GitHub Action refreshes the data.
+- CI is green, with 180+ tests and 97% coverage, and a daily GitHub Action refreshes the data.
 - "Happy to go deep on any layer."
 
 ## Backup plan

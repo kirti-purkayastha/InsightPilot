@@ -1,8 +1,11 @@
 # Adding a domain
 
-A domain is a folder. Nothing in `src/` changes. The two shipped packs are working examples:
-`domains/canada_macro` (an API, about 90 lines of ingest) and `domains/drug_shortages` (a large
-ZIP of `$`-delimited files, an optional credentialed API and a manual-drop fallback).
+A domain is a folder. Nothing in `src/` changes. The three shipped packs are working examples:
+* `domains/canada_macro`: an API, about 90 lines of ingest;
+* `domains/drug_shortages`: a large ZIP of `$`-delimited files, an optional credentialed API
+  and a manual-drop fallback;
+* `domains/bc_surgery`: XLSX files found through a CKAN catalogue, suppressed small cells, a
+  population denominator, and control charts and rate tests.
 
 ## Checklist (≈ 1 day)
 
@@ -61,6 +64,32 @@ forecasting:
 nl2sql:
   tables: [fct_observations, fct_monthly, ml_forecasts, ml_anomalies]
 ```
+
+### Optional: control charts and population rates
+
+Add `spc:` and `rates:` blocks to the config, and `train` writes `stat_spc`, `stat_rates` and
+`stat_rate_tests`. The Statistics page then appears for the domain.
+
+```yaml
+spc:
+  - id: waiting_by_ha
+    label: Cases waiting at quarter end
+    unit: cases waiting
+    baseline_start: "2022-04-01"   # limits come from this period…
+    baseline_points: 12            # …and this many points
+    higher_is_better: false        # words signals as favourable / unfavourable
+    sql: select health_authority as series_id, quarter_start as ds, cases_waiting as y from …
+rates:
+  - id: completed_per_100k
+    label: Completed surgeries per 100,000 residents
+    reference_group: British Columbia   # each group is tested against the rest of this group
+    rest_label: rest of BC
+    caveat: Crude rates by place of service; not age-standardised.
+    sql: select period, group_name, subset, events, population from …
+```
+
+Put the rows for the reference group in the query as well. It is the denominator for "the
+rest". A brief can list chart ids under `brief.spc_targets`.
 
 ## Rules of thumb
 

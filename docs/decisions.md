@@ -124,3 +124,63 @@ manage abuse of the LLM-backed features and cold starts, and its URL would need 
 The README shows the app through a GIF, screenshots and two sample PDF briefs instead. The app
 stays host-agnostic (it reads only the committed artifacts), so hosting can be added later
 without code changes.
+
+### D20. Statistics are computed in the pipeline and published as tables
+SPC limits and signals, rates with confidence intervals, and rate tests are computed by
+`insightpilot train` into `stat_spc`, `stat_rates` and `stat_rate_tests`. The app, the brief,
+NL→SQL and the Power BI kit only read them. One tested implementation serves every surface, and
+scipy stays out of the app image. *Trade-off:* changing a baseline means re-running `train`;
+the app cannot recompute limits interactively.
+
+### D21. XmR control charts with a fixed baseline and the standard healthcare rules
+Each chart is an individuals (XmR) chart. The limits are the baseline mean ± 3σ, with σ the mean
+moving range / 1.128. A count's lower limit is floored at 0. The baseline is configured per
+chart (`baseline_start`, `baseline_points`), so new points are judged against a stated period
+rather than against themselves. Earlier points are drawn but not tested. Signals use the rules
+common in NHS and IHI practice (Provost & Murray):
+* a point outside the limits;
+* a shift of 8 or more points on one side of the centre;
+* a trend of 6 or more points rising or falling;
+* 2 of 3 points beyond 2σ on the same side;
+* 15 or more points hugging the centre (within 1σ).
+
+XmR fits monthly or quarterly aggregates without needing subgroup sizes. *Rejected:* p-charts
+and u-charts, which need denominators per point that most series lack. They would also
+overstate signals at these volumes, where overdispersion is large; that would need Laney
+corrections.
+
+### D22. Exact tests and Holm correction for rates; each group against the rest
+Rate intervals are exact Poisson (Garwood). Two rates are compared with the conditional exact
+test (binomial on the split of events), and the rate-ratio interval comes from Clopper–Pearson.
+Each group is tested against the *rest* of the reference population, not against a total that
+includes it, and against its own previous period. P-values are Holm-adjusted within each family
+(comparison type × subset × period), because many groups are tested at once. *Rejected:* normal
+approximations, which fail for small counts (rare procedures, small age groups).
+
+### D23. BC rates are crude and by place of service, and say so
+`completed_per_100k` divides surgeries performed in a health authority by its residents.
+Age-standardisation would need procedure counts by patient age, which are not published, and
+the data cannot follow patients who travel for surgery. PHSA has no resident population, so it
+is left out, and the "British Columbia" reference in rate tests is the sum of the five regional
+authorities, not the published provincial total. The caveat sits beside every rate in the app,
+the brief and the Power BI guide.
+
+### D24. BC surgical data: official totals, suppression kept, gap not filled
+Counts below 5 are published as `<5`. They load as NULL with a flag, are never imputed, and
+totals always come from the official all-facility rows. A reconciliation mart and dbt tests
+watch two things:
+* detail coverage, which must stay at or above 80%;
+* agreement between the quarterly and annual files, within 1%.
+
+The quarterly history stops at 2024/25 Q4 while the annual file includes 2025/26. Rather than
+interpolate quarters, forecasts are trained on the continuous history and checked against the
+2025/26 annual total. The result, a 0.03% error, is reported as a KPI.
+
+### D25. Only openly licensed documents in the RAG corpus; Power BI as code
+gov.bc.ca web pages are "all rights reserved", so the BC corpus uses only:
+* the open.canada.ca dataset records (OGL-BC);
+* the Canada Health Act.
+
+The Power BI companion is plain-text Power Query and DAX, generated or checked against the
+exported schemas by tests, rather than a binary `.pbix` that cannot be reviewed in git or built
+on Linux. The guide recommends saving as `.pbip` for anyone who commits a report.

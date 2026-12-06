@@ -1,4 +1,4 @@
-# Interview notes: 10 questions I expect
+# Interview notes: 12 questions I expect
 
 **1. Why these datasets?**
 Canada Vigilance is the data I'd touch in a Canadian biopharma safety role, and it is messy in
@@ -8,8 +8,15 @@ realistic ways:
 - duplicate and linked reports;
 - one ingredient spelled seven ways.
 
-The Bank of Canada data is the opposite: clean, an API, daily. Two very different domains
-running through one engine is the evidence that the engine is generic.
+The Bank of Canada data is the opposite: clean, an API, daily. The BC surgical wait times are
+health-system data:
+- suppressed small cells;
+- a provincial row mixed in with the health authorities;
+- a gap between the quarterly and annual releases;
+- a population denominator from another publisher.
+
+Three very different domains running through one engine is the evidence that the engine is
+generic.
 
 **2. How do you stop the LLM from running something dangerous?**
 There are two independent layers.
@@ -28,13 +35,19 @@ information_schema, file paths as tables and more.
 
 **3. How do you know the text-to-SQL works?**
 I built an execution-accuracy harness:
-- 58 golden questions, each with hand-written SQL checked against the real data;
+- 84 golden questions across three domains, each with hand-written SQL checked against the
+  real data;
 - scoring by result-set equivalence (names, column order and extra columns ignored; row order
   only where it matters);
 - an oracle replay of the gold SQL, which must score 100%, so the scorer itself is tested.
 
-A model run that never saw the gold SQL or the database scored 30/30 and 27/28. I published
-the one miss: the model read "largest score" as largest |score|, which is defensible.
+A model run that never saw the gold SQL or the database scored 81/84. I published the three
+misses:
+- on macro, the model read "largest score" as largest |score|;
+- on BC, it twice returned the right quarter as "2023/24 Q1" where the gold SQL returns the
+  date.
+
+I kept the BC misses as failures rather than editing the gold SQL after seeing the answers.
 
 **4. Isn't 96–100% suspiciously high?**
 It measures the pipeline at its best. The questions are explicit and the prompt carries
@@ -62,7 +75,7 @@ real and documented.
 **7. Why DuckDB and Parquet instead of Postgres or Snowflake?**
 - Zero cost and zero ops.
 - The warehouse is a file: dbt-duckdb gives real dbt with tests and docs.
-- The app reads a ~2 MB Parquet artifact, so it deploys on free tiers.
+- The app reads a few MB of Parquet per domain, so it runs on a laptop or a small container.
 
 The modelling is portable: the SQL is dbt, and the same layers would run on Snowflake with a
 profile change.
@@ -72,7 +85,7 @@ The prompt allows only the numbered sources, and every claim must cite [n]. Answ
 the citations they actually use. With no LLM, the feature returns the passages themselves
 (extractive).
 
-Retrieval is measured too: hit@4 is 100% on both domains, and hit@1 is 60% on macro. The
+Retrieval is measured too: hit@4 is 100% on all three domains, and hit@1 is 60% on macro. The
 near-duplicate rate announcements differ mostly by date, so I added a lexical re-rank that keeps
 numbers. Date-aware filtering is on the roadmap.
 
@@ -98,3 +111,27 @@ I'm proudest of the honesty mechanisms:
 - reports ≠ incidence is stated wherever the counts appear;
 - the no-key mode;
 - an eval harness that tests its own scorer.
+
+**11. How do you decide whether a change in wait times is real?**
+With a control chart rather than a month-on-month comparison. Each series gets an XmR chart:
+- limits are computed from a stated baseline (for BC, the three fiscal years after the
+  pandemic recovery);
+- new points are judged against it with the standard special-cause rules (outside limits,
+  shift of 8, trend of 6, 2 of 3 beyond 2σ, hugging).
+
+Every signal is explained in words, says whether it is favourable, and names the rule. The
+limits never adapt to the point being judged, which is the common mistake. I used XmR rather
+than u-charts because the denominators per point are not available and overdispersion would
+make u-chart limits too tight.
+
+**12. Interior's surgery rate is 32% above the rest of BC. Is that significant, and so what?**
+It is significant: an exact conditional test with Holm correction gives p ≈ 0. But at these
+volumes almost everything is significant, so I lead with the size and the caveats, not the
+p-value:
+- these are crude rates by *place of service*;
+- they are not age-standardised, and health authorities' age profiles differ;
+- PHSA's provincial services are excluded.
+
+The test earns its keep on small subsets (a single procedure, an age group), where the
+intervals are wide and eyeballing misleads. The next step would be age-standardised rates by
+place of residence, which needs data the open release doesn't include.

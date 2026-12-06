@@ -11,6 +11,9 @@ code was written. Schemas here come from real responses and files, not from memo
 | `drug_shortages` | Health Canada Drug Product Database (DPD) API | Public JSON API, no key | Open Government Licence – Canada | Nightly | ✅ Automated (enrichment) |
 | `drug_shortages` | Health Product Shortages Canada (formerly drugshortagescanada.ca) | Needs a verified account; site is behind a Cloudflare bot challenge | Site terms of use | Continuous | ⚠️ Manual drop (`data/raw/drug_shortages/`) |
 | `canada_macro` | Bank of Canada Valet API | Public JSON API, no key | Bank of Canada Terms of Use (reuse with attribution) | Business daily / monthly | ✅ Automated |
+| `drug_shortages` | Statistics Canada table 17-10-0005-01 (population by age and gender) | Public WDS API, no key | Statistics Canada Open Licence | Annual | ✅ Automated (denominators) |
+| `bc_surgery` | BC Surgical Wait Times (Ministry of Health): quarterly, annual and interim XLSX | Public CKAN API, no key | Open Government Licence – BC | Quarterly | ✅ Automated |
+| `bc_surgery` | BC Stats sub-provincial population estimates, health authorities (CSV) | Public CKAN API, no key | Open Government Licence – BC | Annual | ✅ Automated (denominators) |
 
 ## 1. Canada Vigilance Adverse Reaction Online Database
 
@@ -133,6 +136,50 @@ dosage form)
 | `V41690973` | Total CPI | Monthly | Index 2002=100 |
 | `STATIC_TOTALCPICHANGE` | Total CPI, % change y/y | Monthly | % |
 | `CPI_TRIM`, `CPI_MEDIAN`, `CPI_COMMON` | Core inflation measures | Monthly | % |
+
+## 6. BC Surgical Wait Times and BC Stats population (`bc_surgery`)
+
+* **Discovery:** `GET https://catalogue.data.gov.bc.ca/api/3/action/package_show?id=bc-surgical-wait-times`
+  (and `id=bc-sub-provincial-population-estimates-and-projections`). The ingestor picks the newest
+  resource of each kind by `last_modified`, so a renamed file is still found.
+* **Files (checked 2026-12-06):**
+  * `2009_2026 Quarterly Surgical Wait Times` (XLSX): 2009/10 Q1 to 2024/25 Q4, last modified
+    2025-11-05;
+  * `2009_2026 Annual Surgical Wait Times` (XLSX): fiscal years 2009/10 to 2025/26;
+  * `2026_2027 Quarterly … Q1 Interim` (XLSX): one preliminary quarter.
+* **Grain:** fiscal year (and quarter) × health authority × hospital × procedure group.
+  Columns:
+  * `WAITING` (cases waiting at period end);
+  * `COMPLETED`;
+  * `COMPLETED_50TH_PERCENTILE` and `COMPLETED_90TH_PERCENTILE` (weeks).
+
+  Each health authority has "All Facilities" and "All Procedures" rows, and there is a
+  provincial "All Health Authorities" row.
+* **Scope:** scheduled inpatient and day surgery for all ages; unscheduled cases are excluded.
+* **Data quality notes (found during profiling):**
+  * Counts 1–4 are published as the text `<5`. Hospital × procedure detail therefore sums to
+    90–98% of each official total (Northern about 90%, minimum 83%). Totals come only from the
+    official rows; suppressed cells stay NULL with a flag.
+  * The four quarters of a year differ from the annual file by about 0.2% (restatement). A dbt
+    test allows 1%.
+  * The quarterly file ends at 2024/25 Q4 but the annual file includes 2025/26, so there is no
+    quarterly data for 2025/26.
+  * Completed cases dip in Q2 (summer) every year; waitlists and percentile waits are much
+    less seasonal.
+* **Population:** BC Stats health authority estimates by year (gender total). The five regional
+  authorities sum exactly to the BC total. PHSA has no resident population.
+* **Documents:** the open.canada.ca records of both datasets (OGL-BC) and the Canada Health Act
+  (Justice Laws). gov.bc.ca pages are © Province of BC, all rights reserved, and are not copied.
+
+## 7. Statistics Canada population (`drug_shortages` denominators)
+
+* **API:** `POST https://www150.statcan.gc.ca/t1/wds/rest/getDataFromCubePidCoordAndLatestNPeriods`
+  for table 17100005, with coordinates `1.{gender}.{age}.0.0.0.0.0.0.0`:
+  * gender 1, 2, 3 = Total, Men+, Women+;
+  * age 1 = all ages;
+  * age 94, 99, 102, 103, 104 = 0–17, 18–24, 25–44, 45–64, 65+.
+* **Used for:** adverse-reaction reports per 100,000 by age group and by gender (complete calendar
+  years only). Reports describe reporting behaviour, not incidence. The rates say so.
 
 ## 5. Analytics plan
 
