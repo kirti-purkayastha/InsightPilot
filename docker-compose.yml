@@ -28,7 +28,7 @@ services:
     command: >
       sh -c "apt-get update -qq && apt-get install -y -qq make libpango-1.0-0 libpangoft2-1.0-0 >/dev/null &&
              uv sync --extra pipeline --no-dev &&
-             uv run insightpilot run-all drug_shortages && uv run insightpilot run-all canada_macro"
+             make pipeline"
 
 volumes:
   app-cache:

@@ -7,7 +7,16 @@ from pathlib import Path
 from PIL import Image
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
-FRAMES = ["overview", "explore", "forecasts", "ask_docs", "brief", "overview_macro"]
+FRAMES = [
+    "overview",
+    "explore",
+    "forecasts",
+    "statistics_spc",
+    "statistics_rates",
+    "ask_docs",
+    "brief",
+    "overview_macro",
+]
 WIDTH, HEIGHT = 1200, 834  # crop each full-page shot to its top (viewport) area
 
 
