@@ -1,6 +1,6 @@
 {
   "domain": "drug_shortages",
-  "built_at": "2026-12-15 10:58:20.327380",
+  "built_at": "2026-12-16 10:05:25.803226",
   "data_as_of": "2024-11-30 00:00:00",
   "mode": "live",
   "tables": [
@@ -8,7 +8,7 @@
       "table": "_meta",
       "rows": 1,
       "bytes": 929,
-      "sha256": "0135f21306d01c1c"
+      "sha256": "0814d70a79ddea97"
     },
     {
       "table": "_schema_docs",
@@ -19,32 +19,32 @@
     {
       "table": "agg_ingredient_monthly",
       "rows": 143740,
-      "bytes": 665475,
-      "sha256": "b1e8d67c3cd4a561"
+      "bytes": 663563,
+      "sha256": "3755ec056087a64c"
     },
     {
       "table": "agg_ingredient_reactions_yearly",
       "rows": 60877,
-      "bytes": 295084,
-      "sha256": "cba61ab19c17b8d1"
+      "bytes": 296327,
+      "sha256": "065053c03a4c151c"
     },
     {
       "table": "agg_report_profile_monthly",
       "rows": 111743,
-      "bytes": 464510,
-      "sha256": "3b14fc9013a0fa08"
+      "bytes": 469838,
+      "sha256": "d9305af023505ba1"
     },
     {
       "table": "agg_reports_monthly",
       "rows": 179,
-      "bytes": 3606,
-      "sha256": "8a30aecf6057c3ca"
+      "bytes": 3598,
+      "sha256": "d3ba6e0990d0a0f8"
     },
     {
       "table": "agg_reports_yearly_demographics",
       "rows": 210,
-      "bytes": 2445,
-      "sha256": "42407e75daba26ba"
+      "bytes": 2397,
+      "sha256": "db88aa5984fb2b83"
     },
     {
       "table": "agg_shortages_monthly",
@@ -55,8 +55,8 @@
     {
       "table": "agg_soc_monthly",
       "rows": 4833,
-      "bytes": 28095,
-      "sha256": "61c65f77a7fbc57b"
+      "bytes": 28073,
+      "sha256": "40c4c63aa4dd32d5"
     },
     {
       "table": "dim_cv_extract",
@@ -67,8 +67,8 @@
     {
       "table": "fct_population_canada",
       "rows": 450,
-      "bytes": 3081,
-      "sha256": "0767a5dba1934c79"
+      "bytes": 3102,
+      "sha256": "900a2647bd40c3c7"
     },
     {
       "table": "fct_shortage_reports",
@@ -98,7 +98,7 @@
       "table": "ml_forecast_runs",
       "rows": 3,
       "bytes": 2086,
-      "sha256": "23b67ad212498553"
+      "sha256": "51c624e7739438b3"
     },
     {
       "table": "ml_forecasts",
