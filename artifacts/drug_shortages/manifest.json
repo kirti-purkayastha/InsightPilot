@@ -1,6 +1,6 @@
 {
   "domain": "drug_shortages",
-  "built_at": "2026-12-25 09:59:14.046809",
+  "built_at": "2026-12-26 15:44:54.334964",
   "data_as_of": "2024-11-30 00:00:00",
   "mode": "live",
   "tables": [
@@ -8,7 +8,7 @@
       "table": "_meta",
       "rows": 1,
       "bytes": 929,
-      "sha256": "6e09d27d2c0f1a68"
+      "sha256": "1d1d4ae1fab55a0f"
     },
     {
       "table": "_schema_docs",
@@ -19,20 +19,20 @@
     {
       "table": "agg_ingredient_monthly",
       "rows": 143740,
-      "bytes": 667688,
-      "sha256": "7231c999e8e31710"
+      "bytes": 667698,
+      "sha256": "069ecc804a8d6369"
     },
     {
       "table": "agg_ingredient_reactions_yearly",
       "rows": 60877,
-      "bytes": 297823,
-      "sha256": "ef7668c69ce8b1d2"
+      "bytes": 296951,
+      "sha256": "628ebf3efa7bafc0"
     },
     {
       "table": "agg_report_profile_monthly",
       "rows": 111743,
-      "bytes": 466095,
-      "sha256": "a54e422ff21b0312"
+      "bytes": 465127,
+      "sha256": "08266bf01a6feee1"
     },
     {
       "table": "agg_reports_monthly",
@@ -55,8 +55,8 @@
     {
       "table": "agg_soc_monthly",
       "rows": 4833,
-      "bytes": 28231,
-      "sha256": "3d5708a73c68c853"
+      "bytes": 28276,
+      "sha256": "0e34e0afaccf6fc9"
     },
     {
       "table": "dim_cv_extract",
@@ -67,8 +67,8 @@
     {
       "table": "fct_population_canada",
       "rows": 450,
-      "bytes": 3056,
-      "sha256": "9f04fdd9e86e6828"
+      "bytes": 3081,
+      "sha256": "0767a5dba1934c79"
     },
     {
       "table": "fct_shortage_reports",
@@ -98,7 +98,7 @@
       "table": "ml_forecast_runs",
       "rows": 3,
       "bytes": 2086,
-      "sha256": "e43620bf906cf903"
+      "sha256": "acc7066a2356b99d"
     },
     {
       "table": "ml_forecasts",
