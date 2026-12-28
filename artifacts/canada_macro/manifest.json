@@ -1,6 +1,6 @@
 {
   "domain": "canada_macro",
-  "built_at": "2026-12-27 16:15:14.071901",
+  "built_at": "2026-12-28 20:05:35.916955",
   "data_as_of": "2026-12-24 00:00:00",
   "mode": "live",
   "tables": [
@@ -8,7 +8,7 @@
       "table": "_meta",
       "rows": 1,
       "bytes": 858,
-      "sha256": "2c40b4fb68b4d724"
+      "sha256": "fccaab21fe97d843"
     },
     {
       "table": "_schema_docs",
@@ -25,8 +25,8 @@
     {
       "table": "fct_macro_monthly",
       "rows": 204,
-      "bytes": 9815,
-      "sha256": "73c0349757b9548b"
+      "bytes": 9858,
+      "sha256": "2dd3c72f25db3cf8"
     },
     {
       "table": "fct_observations",
@@ -62,7 +62,7 @@
       "table": "ml_forecast_runs",
       "rows": 3,
       "bytes": 1875,
-      "sha256": "0ecc1a77629964ca"
+      "sha256": "f9d4aba9155921a4"
     },
     {
       "table": "ml_forecasts",

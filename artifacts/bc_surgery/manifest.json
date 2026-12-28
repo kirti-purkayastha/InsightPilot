@@ -1,6 +1,6 @@
 {
   "domain": "bc_surgery",
-  "built_at": "2026-12-27 16:15:33.547367",
+  "built_at": "2026-12-28 20:06:05.371949",
   "data_as_of": "2026-06-30 00:00:00",
   "mode": "live",
   "tables": [
@@ -8,7 +8,7 @@
       "table": "_meta",
       "rows": 1,
       "bytes": 857,
-      "sha256": "0b77ec86e24d3361"
+      "sha256": "fa76ddc7f1a1df34"
     },
     {
       "table": "_schema_docs",
@@ -25,14 +25,14 @@
     {
       "table": "agg_ha_procedure_quarterly",
       "rows": 35485,
-      "bytes": 219121,
-      "sha256": "146bcbe6e5f48bfc"
+      "bytes": 218957,
+      "sha256": "d1d5b6bdb944003e"
     },
     {
       "table": "agg_ha_quarterly",
       "rows": 455,
-      "bytes": 7750,
-      "sha256": "d4c6c49e39d2a69b"
+      "bytes": 7770,
+      "sha256": "e779173ab36db8b4"
     },
     {
       "table": "agg_procedure_annual",
@@ -43,8 +43,8 @@
     {
       "table": "dq_quarterly_reconciliation",
       "rows": 390,
-      "bytes": 11529,
-      "sha256": "95ae55216ed02f11"
+      "bytes": 11534,
+      "sha256": "25b93323d104cdd0"
     },
     {
       "table": "fct_population_ha",
@@ -55,8 +55,8 @@
     {
       "table": "fct_surgical_wait_quarterly",
       "rows": 166385,
-      "bytes": 779008,
-      "sha256": "3404f7a0c7656386"
+      "bytes": 779605,
+      "sha256": "41a63ba08821eee2"
     },
     {
       "table": "ml_anomalies",
@@ -80,7 +80,7 @@
       "table": "ml_forecast_runs",
       "rows": 3,
       "bytes": 2025,
-      "sha256": "b11d06d32c1ff4ae"
+      "sha256": "29c064dd5b399b74"
     },
     {
       "table": "ml_forecasts",
