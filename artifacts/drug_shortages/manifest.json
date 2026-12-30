@@ -1,6 +1,6 @@
 {
   "domain": "drug_shortages",
-  "built_at": "2026-12-29 17:19:14.474809",
+  "built_at": "2026-12-30 20:16:40.096663",
   "data_as_of": "2024-11-30 00:00:00",
   "mode": "live",
   "tables": [
@@ -8,7 +8,7 @@
       "table": "_meta",
       "rows": 1,
       "bytes": 929,
-      "sha256": "be9f9d1689597309"
+      "sha256": "b05c14597666f758"
     },
     {
       "table": "_schema_docs",
@@ -19,20 +19,20 @@
     {
       "table": "agg_ingredient_monthly",
       "rows": 143740,
-      "bytes": 668203,
-      "sha256": "25fdf0cb05b7fa4e"
+      "bytes": 667844,
+      "sha256": "641bbad48c2e217d"
     },
     {
       "table": "agg_ingredient_reactions_yearly",
       "rows": 60877,
-      "bytes": 295394,
-      "sha256": "2bf63a6e93559bfe"
+      "bytes": 297679,
+      "sha256": "011bbc07e4ce3e24"
     },
     {
       "table": "agg_report_profile_monthly",
       "rows": 111743,
-      "bytes": 461539,
-      "sha256": "cfa09c26cd1bf204"
+      "bytes": 468856,
+      "sha256": "fbeffd0c84a1caeb"
     },
     {
       "table": "agg_reports_monthly",
@@ -43,8 +43,8 @@
     {
       "table": "agg_reports_yearly_demographics",
       "rows": 210,
-      "bytes": 2397,
-      "sha256": "db88aa5984fb2b83"
+      "bytes": 2396,
+      "sha256": "773791aa27c7a1c9"
     },
     {
       "table": "agg_shortages_monthly",
@@ -55,8 +55,8 @@
     {
       "table": "agg_soc_monthly",
       "rows": 4833,
-      "bytes": 28300,
-      "sha256": "78d07ba2d09c0c69"
+      "bytes": 28208,
+      "sha256": "6c485c36d1521041"
     },
     {
       "table": "dim_cv_extract",
@@ -67,8 +67,8 @@
     {
       "table": "fct_population_canada",
       "rows": 450,
-      "bytes": 3081,
-      "sha256": "0767a5dba1934c79"
+      "bytes": 3070,
+      "sha256": "f13be6fc8ea63e3d"
     },
     {
       "table": "fct_shortage_reports",
@@ -98,7 +98,7 @@
       "table": "ml_forecast_runs",
       "rows": 3,
       "bytes": 2086,
-      "sha256": "66db86ccf53f00b5"
+      "sha256": "7e2b4b831c551782"
     },
     {
       "table": "ml_forecasts",
