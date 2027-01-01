@@ -1,14 +1,14 @@
 {
   "domain": "canada_macro",
-  "built_at": "2026-12-31 17:17:55.446632",
-  "data_as_of": "2026-12-30 00:00:00",
+  "built_at": "2027-01-01 17:29:29.606014",
+  "data_as_of": "2026-12-31 00:00:00",
   "mode": "live",
   "tables": [
     {
       "table": "_meta",
       "rows": 1,
       "bytes": 858,
-      "sha256": "d4718c08c39c9339"
+      "sha256": "c32103bb0aee9d42"
     },
     {
       "table": "_schema_docs",
@@ -25,20 +25,20 @@
     {
       "table": "fct_macro_monthly",
       "rows": 204,
-      "bytes": 9845,
-      "sha256": "fe7926ccbdc94142"
+      "bytes": 9844,
+      "sha256": "97ccefb0bdab4bc5"
     },
     {
       "table": "fct_observations",
-      "rows": 18900,
-      "bytes": 53878,
-      "sha256": "35ad1414aa1dc46a"
+      "rows": 18904,
+      "bytes": 53884,
+      "sha256": "e61767af6be2102d"
     },
     {
       "table": "fct_rates_daily",
-      "rows": 4422,
-      "bytes": 86022,
-      "sha256": "0591b55f5115bd1e"
+      "rows": 4423,
+      "bytes": 86038,
+      "sha256": "5da2c1bd5070893c"
     },
     {
       "table": "ml_anomalies",
@@ -49,26 +49,26 @@
     {
       "table": "ml_backtest_metrics",
       "rows": 12,
-      "bytes": 2256,
-      "sha256": "408088ec3802b3d0"
+      "bytes": 2263,
+      "sha256": "eef69ef2c07e3b74"
     },
     {
       "table": "ml_backtest_predictions",
       "rows": 432,
-      "bytes": 3262,
-      "sha256": "55dae1bbc71b2aa8"
+      "bytes": 3259,
+      "sha256": "cfbb31a99a6db502"
     },
     {
       "table": "ml_forecast_runs",
       "rows": 3,
       "bytes": 1875,
-      "sha256": "4ef616966327b891"
+      "sha256": "99e240fa54451f3c"
     },
     {
       "table": "ml_forecasts",
       "rows": 18,
       "bytes": 2148,
-      "sha256": "ef24fea782251d73"
+      "sha256": "6a15afbc9c167123"
     },
     {
       "table": "stat_rate_tests",

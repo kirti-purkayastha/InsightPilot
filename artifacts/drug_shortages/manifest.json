@@ -1,6 +1,6 @@
 {
   "domain": "drug_shortages",
-  "built_at": "2026-12-31 17:17:10.150921",
+  "built_at": "2027-01-01 17:29:03.667897",
   "data_as_of": "2024-11-30 00:00:00",
   "mode": "live",
   "tables": [
@@ -8,7 +8,7 @@
       "table": "_meta",
       "rows": 1,
       "bytes": 929,
-      "sha256": "62ab63046776632d"
+      "sha256": "9f1f3b517ac395bf"
     },
     {
       "table": "_schema_docs",
@@ -19,26 +19,26 @@
     {
       "table": "agg_ingredient_monthly",
       "rows": 143740,
-      "bytes": 664583,
-      "sha256": "aacae4e0e7bb5f8f"
+      "bytes": 662322,
+      "sha256": "20bca3274df75355"
     },
     {
       "table": "agg_ingredient_reactions_yearly",
       "rows": 60877,
-      "bytes": 297062,
-      "sha256": "99b4b54176bd35f5"
+      "bytes": 298000,
+      "sha256": "19e5d7193f87b4e4"
     },
     {
       "table": "agg_report_profile_monthly",
       "rows": 111743,
-      "bytes": 461315,
-      "sha256": "88c06639ce6fd4a2"
+      "bytes": 467730,
+      "sha256": "10f13808e30cd5d4"
     },
     {
       "table": "agg_reports_monthly",
       "rows": 179,
-      "bytes": 3635,
-      "sha256": "c6befb457fcdaecf"
+      "bytes": 3633,
+      "sha256": "069b56d89f5ab6a3"
     },
     {
       "table": "agg_reports_yearly_demographics",
@@ -55,8 +55,8 @@
     {
       "table": "agg_soc_monthly",
       "rows": 4833,
-      "bytes": 28120,
-      "sha256": "e701af8d6666e4e7"
+      "bytes": 28260,
+      "sha256": "a9b27dcc624f9481"
     },
     {
       "table": "dim_cv_extract",
@@ -67,8 +67,8 @@
     {
       "table": "fct_population_canada",
       "rows": 450,
-      "bytes": 3054,
-      "sha256": "62bdb223747065c5"
+      "bytes": 3070,
+      "sha256": "f13be6fc8ea63e3d"
     },
     {
       "table": "fct_shortage_reports",
@@ -86,25 +86,25 @@
       "table": "ml_backtest_metrics",
       "rows": 9,
       "bytes": 2273,
-      "sha256": "ae0f9b7d6d110cef"
+      "sha256": "5414c4da98293c55"
     },
     {
       "table": "ml_backtest_predictions",
       "rows": 324,
       "bytes": 3597,
-      "sha256": "c1a8ba876aadf9f2"
+      "sha256": "c3e86f034e8420f2"
     },
     {
       "table": "ml_forecast_runs",
       "rows": 3,
       "bytes": 2086,
-      "sha256": "552cf99964534688"
+      "sha256": "a9442f841815af28"
     },
     {
       "table": "ml_forecasts",
       "rows": 18,
       "bytes": 2219,
-      "sha256": "9786ad7c82d7a03c"
+      "sha256": "062ef4132ff01ce8"
     },
     {
       "table": "stat_rate_tests",
